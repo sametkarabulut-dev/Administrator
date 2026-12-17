@@ -12,6 +12,20 @@ Bitlis’te yol kapanmalarının köylerin hastaneye erişimini nasıl etkiledi�
 
 **Uydu gözlemi yolun trafiğe kapandığını kanıtlamaz.** Gerçek coğrafya katmanları Modül 1 kayıtlarını değiştirmez.
 
+## Modül 2 · Risk ve en yakın hastane
+
+[Canlı jüri demosu](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/#modul2) · [Yerel uygulama](http://127.0.0.1:8000/#modul2)
+
+15 Ocak 2027 için başlangıç yerleşimi, araç ve saat seçin. Haritadaki sarı halka başlangıcı, mavi hat seçilen rotayı gösterir. Her yolun ayrıntısında hava bölgesi, beş etkenin puanı, kayıt ve hesaplanan durum görülür. Ulaşım yoksa maliyet boş kalır. Jüri demosu tarayıcıda çalışır ve manuel kayıtları yalnız o tarayıcıda tutar. Paylaşılan SQLite ve REST API için aşağıdaki yerel kurulumu kullanın.
+
+- [Hava](http://127.0.0.1:8000/api/hava?ilce=Hizan&saat=05) için ilçe adı ve 00–23 arasında saat girin. 05 ve 05:00 aynı kayıttır.
+- [Risk](http://127.0.0.1:8000/api/risk?saat=07) tüm yolları döndürür. Asfalt, stabilize ve toprak 0/1/2 puandır. Kar 10/30/50 cm, rüzgâr 40/60 km/sa eşiklerinde birer puan eklenir. Rakım ≥1800 m ve sıcaklık ≤−10 °C ayrı ayrı birer puandır. 0–2 açık, 3–4 riskli, 5 ve üzeri kapalıdır. Manuel durum yalnız kısıtlamayı artırabilir.
+- [Rota](http://127.0.0.1:8000/api/rota?kaynak=K06&arac=4x4&saat=07) için araç `standart` veya `4x4` olmalıdır. Standart yalnız açık yollardan geçer. 4x4 riskli yolda uzunluğun 1,5 katı maliyet öder. İki yönde Dijkstra ilk kesinleşen hastanede durur. V yerleşim, E yol için risk O(E), rota O((V+E) log V) zaman, O(V+E) bellek kullanır.
+- S1 ayrı bir görevdir. Varsayılan sorgu yalnız otomatik içe aktarılan S1 duyurusunu geri alarak hesaplar. Diğer manuel kayıtlar korunur. `&s1=true` ile yedi kapanışı ekleyin. Sorgular veritabanını değiştirmez.
+- 07:00 örneklerinde K06 için 4x4 ile Y18 ve Y17 üzerinden MUT maliyeti 17, K09 için standart araçla Y21 üzerinden TAT maliyeti 9. [Yedi referans test](shared/data/competition/ornek_testler.json) temiz başlangıç verileriyle çalışır.
+
+Her özellik dalı PR ile `dev` dalına, doğrulanan sürüm PR ile `main` dalına birleşir. GitHub Actions her push ve PR için Python ve arayüz testlerini, ardından üretim derlemesini çalıştırır.
+
 ## Modül 1'i deneyin
 
 **Modül 1 → Kayıtlar** ekranı, [yarışma dosyalarındaki](shared/data/competition/) 7 hastaneli merkez, 16 köy ve 30 çift yönlü yol ile açılır. Köyler, yollar ve sayılar kurgusaldır. Çizgiler uç noktaları birleştirir. Harita renkleri menüsünde yeşil açık, turuncu riskli, kırmızı kesikli çizgi kapalı yolu gösterir.

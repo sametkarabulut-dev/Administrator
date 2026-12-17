@@ -41,7 +41,7 @@ export async function record(id: string, form: FormData) {
 }
 
 // Yarışma ağında sadece uç noktalar biliniyor. Çizgiler şematiktir.
-export function diagram(data: Analysis): Network {
+export function diagram(data: { settlements: Place[], roads: Pick<Link, 'id' | 'baslangic' | 'bitis' | 'uzunluk_km'>[] }): Network {
   const points: Network['points'] = {}
   for (const p of data.settlements) points[p.ad] = [p.lon, p.lat]
   const names = Object.fromEntries(data.settlements.map(p => [p.id, p.ad]))
