@@ -2,6 +2,8 @@
 
 Bitlis’te yol kapanmalarının köylerin hastaneye erişimini nasıl etkilediğini inceleyen CodeNight projesi. Açılış ekranı [3D Bitlis](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/). Üst menüden [Modül 1](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/#modul1) ve [Modül 2](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/#modul2) ekranlarına geçebilirsiniz.
 
+[Mimari atlası](Mimari/mimari-atlasi.html) SQLite tablolarını, backend ve frontend dosyalarını, Modül 2 risk kurallarını ve rota örneklerini gösterir. Dosyayı indirip tarayıcıda açın. 18 Aralık 2026 tarihli bu çevrimdışı kopya, `8579130` sürümünü ve örnek kayıtları içerir. Canlı veritabanına bağlanmaz.
+
 | Ekran | Veri ve kullanım |
 | --- | --- |
 | [Modül 2](http://127.0.0.1:8000/#modul2) | Saatlik risk hesabı ve en yakın hastane rotası |
