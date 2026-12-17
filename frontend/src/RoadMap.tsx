@@ -8,7 +8,7 @@ import type { Network } from './api'
 setWorkerUrl(workerUrl)
 
 type Props = {
-  network: Network, closed: string[], missing: string[], risky?: string[]
+  network: Network, closed: string[], missing: string[], affected?: string[], routeIds?: string[], risky?: string[]
   selected?: string, onRoad?: (id: string) => void, onPlace?: (name: string) => void
   children?: ReactNode
 }
@@ -24,7 +24,7 @@ function frame(view: Map, network: Network) {
   })
 }
 
-export function RoadMap({ network, closed, missing, risky, selected, onRoad, onPlace, children }: Props) {
+export function RoadMap({ network, closed, missing, affected, routeIds, risky, selected, onRoad, onPlace, children }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<Map>()
   const [warning, setWarning] = useState('')
@@ -78,6 +78,10 @@ export function RoadMap({ network, closed, missing, risky, selected, onRoad, onP
           data: { type: 'Feature', properties: {}, geometry: road.geometry },
           attribution: network.villages ? undefined : '© OpenStreetMap contributors · OSRM',
         })
+        if (network.villages) {
+          view.addLayer({ id: 'route-' + road.id, type: 'line', source: road.id,
+            paint: { 'line-color': '#41caff', 'line-width': 12, 'line-opacity': 0 } })
+        }
         if (onRoad) {
           const hit = 'click-' + road.id
           view.addLayer({ id: hit, type: 'line', source: road.id,
@@ -100,6 +104,7 @@ export function RoadMap({ network, closed, missing, risky, selected, onRoad, onP
     if (!map) return
     for (const { id } of network.roads) {
       const blocked = closed.includes(id)
+      if (network.villages) map.setPaintProperty('route-' + id, 'line-opacity', routeIds?.includes(id) ? .95 : 0)
       map.setPaintProperty(id, 'line-width', id === selected ? 8 : 4)
       map.setPaintProperty(id, 'line-color', blocked ? '#ff554d' : risky?.includes(id) ? '#ffac36' : '#40ed9e')
       map.setPaintProperty(id, 'line-dasharray', blocked ? [2, 1] : [1, 0])
@@ -116,13 +121,14 @@ export function RoadMap({ network, closed, missing, risky, selected, onRoad, onP
         element.textContent = '+'
         element.dataset.name = name
       }
+      if (affected?.includes(name)) element.classList.add('affected')
       element.title = name
       element.setAttribute('aria-label', name)
       if (onPlace) element.onclick = () => onPlace(name)
       return new Marker({ element, anchor: network.villages ? 'center' : 'bottom' }).setLngLat(coords).addTo(map)
     })
     return () => { markers.forEach(marker => marker.remove()) }
-  }, [map, network, closed, missing, risky, selected, onPlace])
+  }, [map, network, closed, missing, affected, routeIds, risky, selected, onPlace])
 
   return <section className="map" aria-label="Bitlis güzergâh haritası">
     <div ref={container} className="canvas" />

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ChevronLeft, CloudSnow, History, MapPin, Minus, Pause, Play, Plus, RotateCcw, Route } from 'lucide-react'
+import { ImpactPanel } from './ImpactPanel'
+import { impactRanking } from './impact'
 import { RoadMap } from './RoadMap'
 import { analyze, diagram, record, states, type Analysis, type Link, type Place } from './snow'
 import type { Network } from './api'
@@ -103,6 +105,8 @@ export function SnowPanel() {
   const [network, setNetwork] = useState<Network>()
   const [tab, setTab] = useState('Yollar')
   const [selected, select] = useState('')
+  const [exploring, setExploring] = useState(false)
+  const [preview, setPreview] = useState(true)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [playing, setPlaying] = useState(false)
@@ -162,10 +166,31 @@ export function SnowPanel() {
   const missing = data.isolated.map(id => places[id].ad)
   const level = data.level
   const villages = network.villages!.length
+  const ranking = exploring ? impactRanking(data) : []
+  const effect = ranking.find(r => r.road.id === selected) ?? ranking.find(r => !r.reopening) ?? ranking[0]
+  const affected = effect ? [...effect.access, ...effect.detours, ...effect.rerouted] : []
+  const routeIds = affected.flatMap(c => (preview ? c.after : c.before)?.via ?? [])
+  const trial = preview && effect
+  const trialClosed = trial ? trial.reopening ? closed.filter(id => id !== trial.road.id) : [...closed, trial.road.id] : closed
+  function chooseImpact(id: string) {
+    select(id)
+    setPreview(true)
+    document.querySelector('.snow aside')?.scrollTo(0, 0)
+  }
+  function toggleImpact(id = '') {
+    setPlaying(false)
+    setExploring(!exploring)
+    chooseImpact(id)
+  }
 
   return <main className="snow">
-    <RoadMap network={network} closed={closed} risky={risky} missing={missing}
-      selected={selected} onRoad={select} onPlace={select}>
+    <RoadMap network={network} closed={trialClosed} risky={risky}
+      missing={trial ? trial.isolated.map(c => c.village.ad) : missing}
+      affected={affected.map(c => c.village.ad)} routeIds={routeIds}
+      selected={effect?.road.id ?? selected} onRoad={select}
+      onPlace={exploring ? name => toggleImpact(name) : select}>
+      {effect && <div className="impact-banner">{effect.road.id} · {preview
+        ? (effect.reopening ? 'Açılma denemesi' : 'Kapanma denemesi') : 'Önceki durum'} · Sarı halka etkilenen köy{routeIds.length > 0 && <div>Mavi hat · Hastane rotası</div>}</div>}
       <section className="player">
         <div>
           <button aria-label={playing ? 'Duraklat' : 'Simülasyonu başlat'} disabled={busy}
@@ -175,7 +200,7 @@ export function SnowPanel() {
             }}>
             {playing ? <Pause size={18}/> : <Play size={18} fill="currentColor"/>}
           </button>
-          <div><strong>{level ? 'Kar senaryosu · ' + levels[level] : 'Kar öncesi · Kayıtlı durum'}</strong>
+          <div><strong>{level ? 'Kar senaryosu · ' + levels[level] : 'Kayıtlı yol durumları'}</strong>
             <small>{playing ? 'Şiddet kademeli artıyor' : 'Modül 1 · Şematik yollar'}</small>
           </div>
           <button aria-label="Senaryoyu sıfırla" disabled={busy} onClick={() => chooseLevel(0)}><RotateCcw size={16}/></button>
@@ -195,6 +220,8 @@ export function SnowPanel() {
         {levels.map((label, i) => <button key={label} disabled={busy} aria-pressed={i === data.level}
           onClick={() => chooseLevel(i)}>{label}</button>)}
       </div>
+      {effect ? <ImpactPanel rows={ranking} active={effect} places={places} select={chooseImpact}
+        preview={preview} setPreview={setPreview} close={() => toggleImpact()}/> : <>
       <div className="heading"><h1><CloudSnow size={19}/>Hastane erişimi</h1><small>{villages - missing.length} / {villages} köy</small></div>
       <section className={'result' + (missing.length ? ' alert' : '')} aria-live="polite">
         <div className="bar"><div style={{width: (1 - missing.length / villages) * 100 + '%'}}/></div>
@@ -207,6 +234,9 @@ export function SnowPanel() {
         {missing.length ? <details><summary>Hastane bağlantısı kesilen köyler</summary>{missing.join(', ')}</details>
           : 'Tüm köyler bir hastaneye bağlı.'}
       </section>
+      <button className="impact-start" onClick={() => toggleImpact(road?.id)}>
+        <Route size={17}/>{road ? road.id + ' için etkiyi gör' : 'Hangi yol kapanırsa ne olur?'}
+      </button>
       <details className="help">
         <summary>Modül 1 · Deneme senaryosu nasıl hesaplanıyor?</summary>
         <p>Kayıtlar, yarışma verisi ve elle yapılan değişiklikleri gösterir. Köyler ve yollar kurgusal. Hafif kar 1, yoğun kar 2, tipi 3 puan.
@@ -243,6 +273,7 @@ export function SnowPanel() {
             <small>{h.actor} · {new Date(h.timestamp).toLocaleString('tr-TR')}</small>
             <p>{h.reason}</p>
           </article>))}
+      </>}
       </>}
     </aside>
   </main>

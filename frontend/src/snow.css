@@ -36,3 +36,18 @@ form button:hover, .city-button:hover { background: #92d9ff }
   .player > div + div { padding-top: 6px; margin-top: 5px }
   .player button { padding: 6px }
 }
+.impact-start { margin: 10px 0; width: 100%; padding: 11px; background: #62cff51c; color: var(--accent); border: 1px solid #65caff55 }
+.impact .heading button { color: var(--accent); font-size: 12px; gap: 1px }
+.impact-card { background: #252c30; padding: 12px; border: 1px solid #65caff50; border-radius: 12px; font-size: 13px }
+.impact small { display: block; color: var(--muted); margin-top: 4px }
+.impact .metrics { margin: 14px 0 }
+.impact .metrics b { font-size: 19px }
+.route-change { padding: 9px 0; border-top: 1px solid var(--line) }
+.route-change strong { color: #ffcd7a; font-size: 12px }
+.impact .levels { margin: 7px 0 12px }
+.impact .road b { white-space: nowrap }
+.impact .road[aria-pressed=true] { color: var(--accent); background: #65caff12 }
+.impact-banner { position: absolute; left: 400px; top: 86px; background: var(--panel); color: #ffdf70; padding: 7px 10px; border-radius: 8px; font-size: 12px; pointer-events: none }
+.impact-banner div { color: var(--accent) }
+.snow .village.affected { outline: 3px solid #ffe157; outline-offset: 4px; z-index: 1 }
+@media (max-width: 850px) { .impact-banner { top: 40px; left: 10px; font-size: 11px } }

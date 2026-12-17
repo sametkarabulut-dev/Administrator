@@ -21,6 +21,16 @@ Bitlis’te yol kapanmalarının köylerin hastaneye erişimini nasıl etkiledi�
 3. Yol satırını veya haritadaki bağlantıyı seçin. Yeni durumu, işlemi yapanı ve gerekçeyi girip kaydedin. **Geçmiş** eski ve yeni durumu, adı, gerekçeyi ve zamanı gösterir. Aynı durumu tekrar kaydetmek geçmişi çoğaltmaz.
 4. Kalıcı kayıtları değiştirmeden **Yoğun** senaryosunu deneyin. İlk verilerde Y22 ve Y24 birlikte kapanınca Kartalkaya’daki 85 kişi hastane erişimini kaybeder. Kayıtlar’a dönerek denemeyi bitirin.
 
+## Hangi yol kapanırsa ne olur?
+
+[Modül 1](http://127.0.0.1:8000/#modul1) içinde **Hangi yol kapanırsa ne olur?** düğmesine basın. **Kapanırsa** açık ve riskli yolları tek tek kapatır. **Açılırsa** kapalı yolları tek tek açar. Her deneme seçili düzeyden başlar ve kayda yazılmaz. **Önce** ve **Sonra** arasında geçiş yapın. Sarı halka etkilenen köyleri, mavi hat bu köylerin hastane rotalarını gösterir.
+
+[Etki modeli](frontend/src/impact.ts) yedi hastaneden aynı anda Dijkstra çalıştırır. Ölçüt kilometredir. Riskli yol geçilebilir, kapalı yol kullanılamaz. Sıralama önce erişimi değişen nüfusu, ardından mesafesi değişen ve eşit mesafede başka rotaya geçen nüfusu kullanır. Bir köy bir kez sayılır. Aynı köye farklı yollar yardım edebildiği için satırların nüfuslarını toplamayın. Model kapanış olasılığını veya ambulans süresini tahmin etmez.
+
+S1 uygulanmış ve başka değişiklik yapılmamışsa Y17 kapanınca 840 kişi daha izole olur. Y28 kapanınca Ovacık için 25 km, Bozdağ için 7 km ek yol gerekir. Y08 tek başına açılırsa 795 kişi yeniden erişim kazanır.
+
+23 düğüm için en yakın düğüm doğrusal taramayla seçilir. V düğüm ve E yol için bir tarama O(V² + E), rota dizilerini kopyalama en kötü O(E × V) ek zaman alır. Başlangıç ve her yol için toplam E + 1 tarama yapılır. Bağımsız Bellman-Ford kontrolü için `node --test frontend/tests/impact.test.mjs` çalıştırın.
+
 ## S1 · Fırtına uyarısı 2027/03
 
 `uv run --project backend --locked python -m backend.s1` özgün yarışma dosyaları ile [kapatma listesini](shared/data/competition/S1_kapatma_listesi.json) okur. Y12 zaten kapalıdır. Yedi hastaneden başlayan BFS açık ve riskli yolları iki yönde tarar. Ulaşılamayan köyler K03 Çatakbaşı (180), K04 Yaylakonak (95), K05 Dereboyu (520) ve K08 Sarıçiçek (120). **Toplam 915 kişi.** Hava verisi kullanılmaz. Zaman ve bellek maliyeti O(V + E).
