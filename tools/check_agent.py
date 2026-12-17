@@ -1,5 +1,6 @@
 """Çalışan Compose servislerini değiştirmeden uçtan uca karşılaştırır."""
 import json
+import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -11,23 +12,32 @@ CORE = "http://127.0.0.1:8010"
 AGENT = "http://127.0.0.1:8011"
 
 
-def request(url, question=None):
-    body = json.dumps({"soru": question, "yerel": True}).encode() if question else None
+def request(url, question=None, *, local=True):
+    body = json.dumps({"soru": question, "yerel": local}).encode() if question else None
     with urlopen(Request(url, body, {"Content-Type": "application/json"}), timeout=15) as response:
         return json.load(response)
 
 
-def check(case):
+def check(case, question=None, *, local=True):
     place, hour, vehicle = case
     query = urlencode({"kaynak": place["id"], "saat": hour, "arac": vehicle})
     route = request(CORE + "/api/rota?" + query)
     name = "ambulans" if vehicle == "4x4" else "standart araç"
-    question = f'{place["ad"]} için saat {hour}:00, {name} ile hangi hastaneye gidilir?'
-    reply = request(AGENT + "/sor", question)
+    question = question or f'{place["ad"]} için saat {hour}:00, {name} ile hangi hastaneye gidilir?'
+    reply = request(AGENT + "/sor", question, local=local)
+    assert (reply["kaynak"], reply["saat"], reply["arac"]) == (
+        place["id"], f"{hour:02}:00", vehicle
+    ), (question, reply)
     assert reply["rota"] == route["yollar"], case
     assert reply["hedef"] == route["hedef"], case
     assert reply["maliyet"] == route["maliyet"], case
     assert reply["gerekce"] and reply["cevap"] and reply["hava_verisi"], case
+    costs = re.findall(r"(\d+(?:[.,]\d+)?)\s+birim maliyet", reply["cevap"])
+    if route["maliyet"] is None:
+        assert not costs and "ULAŞILAMAZ" in reply["cevap"], reply
+    else:
+        assert len(costs) == 1 and float(costs[0].replace(",", ".")) == route["maliyet"], (route, reply)
+    return route, reply
 
 
 if __name__ == "__main__":
