@@ -1,15 +1,14 @@
 .jury { max-width: 1280px; margin: auto; padding: 0 34px 55px; font-size: 16px }
 .jury a { color: var(--accent); font-size: 14px; text-decoration: none; font-weight: 600 }
 .jury a:hover { text-decoration: underline }
-.jury-bar, .jury-intro, .jury-title, .jury-links, .jury-note { display: flex; align-items: center; gap: 12px }
+.jury-bar, .jury-intro, .jury-title, .jury-links { display: flex; align-items: center; gap: 12px }
 .jury-bar { border-bottom: 1px solid var(--line); padding: 20px 0 }
 .jury-bar b { font: 800 20px 'Plus Jakarta Sans Variable', sans-serif }
-.jury-bar span, .jury-note { color: var(--muted); font-size: 14px }
+.jury-bar span { color: var(--muted); font-size: 14px }
 .jury-bar a, .jury-intro a, .jury-title > a, .jury-title button { margin-left: auto }
 .jury-intro { margin: 26px 0 22px }
 .jury h1 { font: 800 34px 'Plus Jakarta Sans Variable', sans-serif; letter-spacing: -1px }
 .jury p { margin: 4px 0 0; font-size: 14px; line-height: 1.45 }
-.jury-intro p { font-size: 16px }
 .jury-intro a, .jury-title a, .jury-title button { border-radius: 8px; padding: 10px 14px; display: flex; align-items: center; gap: 8px; white-space: nowrap; background: #65caff19 }
 .jury-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 20px; align-items: start }
 .jury section { background: #191c1e; border: 1px solid var(--line); border-radius: 16px; overflow: hidden }
@@ -27,8 +26,7 @@
 .criterion > span { color: var(--accent); font-weight: 650; font-variant-numeric: tabular-nums }
 .criterion > div:last-child { align-self: center; display: grid; gap: 8px; text-align: right }
 .criterion a { padding: 3px 0 }
-.jury-note { margin: 20px 0 }
-.checks { scroll-margin-top: 12px }
+.checks { margin-top: 20px; scroll-margin-top: 12px }
 .checks > p, .checks > div[aria-live]:not(:empty) { margin: 16px 20px }
 .checks table { width: 100%; text-align: left; border-collapse: collapse; margin-top: 10px; font-size: 14px }
 .checks td, .checks th { padding: 10px 5px; border-top: 1px solid var(--line); overflow-wrap: anywhere }

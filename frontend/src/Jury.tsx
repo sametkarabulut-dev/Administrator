@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, ClipboardCheck, Database, Route, ShieldPlus } from 'lucide-react'
+import { ClipboardCheck, Database, Route, ShieldPlus } from 'lucide-react'
 import examples from '../../shared/data/competition/ornek_testler.json'
 import { loadRoute } from './routing'
 import { states } from './snow'
@@ -28,7 +28,7 @@ const modules = [
       ['Risk hesabı', 'Y14 saat 07.00’de 3 puanla riskli. Beş etkeni ve manuel kaydı inceleyin.', 'Y14’ü aç', '#modul2/Y14'],
       ['En yakın hastane', '07.00’de 4x4 ile K06’dan Mutki’ye maliyet 17. Standart araçla K09’dan Tatvan’a 9.', 'K06 · 4x4', '#modul2/K06', 'K09 · Standart', '#modul2/K09'],
       ['Saat seçici', '03.00 ve 07.00 arasında geçiş yapıp yol renklerini karşılaştırın.', '03.00’ü aç', '#modul2/gece'],
-      ['Risk ve rota testleri', 'Jürinin 5 yol ve 2 rota örneğini aşağıda yeniden hesaplayın.', '7 örneği gör', '#juri/testler', 'Birim testleri', code+'backend/tests/test_risk.py'],
+      ['Risk ve rota testleri', '5 yol ve 2 rota sonucunu karşılaştırın.', '7 örneği gör', '#juri/testler', 'Birim testleri', code+'backend/tests/test_risk.py'],
       ['Git ve Pull Request', 'İki özellik dalı, dev ve main. İlk üç PR’da birleşme geçmişini izleyin.', 'PR kayıtları', repo+'/pulls?q=is%3Apr+is%3Amerged'],
       ['Otomatik testler', 'Her push ve PR’da Python testleri, arayüz testleri ve derleme çalışır.', 'CI sonuçları', repo+'/actions/workflows/tests.yml'],
     ],
@@ -82,10 +82,10 @@ function Examples() {
   }
   return <section className="checks" id="tests">
     <div className="jury-title">
-      <ClipboardCheck/><h2>Jürinin 7 örneği</h2>
+      <ClipboardCheck/><h2>Risk ve rota testleri</h2>
       <button onClick={run} disabled={busy}>{busy ? 'Hesaplanıyor…' : 'Testleri çalıştır'}</button>
     </div>
-    <p>Örnekler ilk yol durumlarını esas alır. Burada güncel kayıtlar kullanılır. Manuel değişiklikler sonucu etkileyebilir. S1 kapalıdır.</p>
+    <p>Testler güncel yol kayıtlarını kullanır. S1 kapanışları hariçtir.</p>
     <div aria-live="polite">
       {error && <b>Sonuç alınamadı. Bağlantıyı kontrol edin.</b>}
       {rows.length>0 && <>
@@ -113,7 +113,7 @@ export default function Jury() {
       <a href={repo} target="_blank" rel="noreferrer">GitHub</a>
     </div>
     <div className="jury-intro">
-      <div><h1>Jüri sunumu</h1><p>15 isterin her biri için bir uygulama ekranı, test veya kaynak bağlantısı seçin.</p></div>
+      <div><h1>Modüller ve testler</h1></div>
       <a href="#juri/testler"><ClipboardCheck size={18}/> Örnekleri doğrula</a>
     </div>
     <div className="jury-links"><b>Haritalar</b>
@@ -133,7 +133,6 @@ export default function Jury() {
         </div>)}
       </section>)}
     </div>
-    <div className="jury-note"><Check size={16}/>Canlı demoda kayıtlar tarayıcıda tutulur. SQLite ve REST API yerel kurulumda çalışır. Kaynak ve CI bağlantıları için özel repo erişimi gerekir.</div>
     <Examples/>
 
   </div>
