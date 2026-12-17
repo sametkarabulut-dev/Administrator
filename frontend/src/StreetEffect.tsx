@@ -79,7 +79,7 @@ export function useStreetEffect(map:Map | undefined, trial:Segment | undefined, 
   const route = mode==='local' ? undefined : place?.[mode==='detour'?'after':mode]
   const delta = place?.after ? place.after.meters - place.before.meters : 0
   const note = !place ? 'Başlangıç için bağlı yol bulunamadı' : !place.after ? 'Hastane bağlantısı kesildi' :
-    delta > .01 ? length(delta)+' uzadı' : 'Mesafe değişmedi'
+    delta <= .01 ? 'Mesafe değişmedi' : delta < 1 ? '1 metreden az uzadı' : length(delta)+' uzadı'
   function show(next:typeof mode, i=index) {
     if (!map || !trial) return
     setIndex(i)
