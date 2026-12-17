@@ -70,6 +70,21 @@ uv run --project backend --locked python -m uvicorn backend.main:app --port 8000
 
 İlk veri isteğinde [store.py](backend/store.py) iki JSON dosyasını tek işlemde `backend/competition.sqlite3` içine aktarır. Sonraki açılışlarda aynı veritabanını kullanır. Yeniden başlatmak geçmişi silmez. Bu dosya yereldir. İki ayrı bilgisayar aynı değişiklikleri görmek istiyorsa aynı API sunucusunu kullanmalıdır.
 
+## SQLite şeması
+
+18 Aralık 2026 güncellemesiyle şema v2'ye geçti. İlk sürümde `settlements`, `roads` ve `history` tabloları vardı. [Geçiş kodu](backend/schema_v2.py) mevcut verileri tek işlemde taşır. `settlements` ve `roads` artık uyumluluk için SQL görünümleridir. Sunucuyu yeniden başlatınca yeni Python kodu devreye girer.
+
+| Tablo | İçerik |
+| --- | --- |
+| `yerlesimler` | 23 ortak kimlik, ad, rakım ve koordinatlar |
+| `sehirler` | 7 ilçe merkezinin yerleşim kimliği ve ilçe adı |
+| `koyler` | 16 köyün yerleşim kimliği, bağlı olduğu merkez ve nüfus |
+| `hastaneler` | Hastane bulunan 7 merkezin kimliği. Kaynakta ayrı hastane adı veya koordinatı yoktur. |
+| `yollar` | 30 çift yönlü bağlantı, uzunluk, tip, en yüksek rakım, hava bölgesi ve manuel durum |
+| `history` | Yol, eski ve yeni durum, işlemi yapan, gerekçe ve UTC zamanı |
+
+[roads.py](backend/roads.py) manuel değişikliği [imla.py](backend/imla.py) ile doğrular. Yalnızca `acik`, `riskli` ve `kapali` kabul edilir. [risk.py](backend/risk.py) saatlik puanı hesaplar. [road.py](backend/road.py) bu puanı ve manuel durumu birlikte değerlendirir. Hesaplanan sonuç manuel kaydı değiştirmez.
+
 ## API ve hesaplama
 
 | İstek | Sonuç |

@@ -3,14 +3,25 @@ import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
 
+from .schema_v2 import migrate
+
 DB_PATH = Path(__file__).with_name("competition.sqlite3")
 DATA = Path(__file__).resolve().parents[1] / "shared/data/competition"
 
 
 def seed(db):
     """Yarışma verilerini bir kez yükle, sonraki açılışlarda geçmişi koru."""
-    if db.execute("PRAGMA user_version").fetchone()[0] != 0:
-        return
+    version = db.execute("PRAGMA user_version").fetchone()[0]
+    if version == 0:
+        seed_v1(db)
+        version = 1
+    if version == 1:
+        migrate(db)
+    elif version != 2:
+        raise RuntimeError("Desteklenmeyen veritabanı sürümü")
+
+
+def seed_v1(db):
     places = json.loads((DATA / "yerlesimler.json").read_text(encoding="utf-8-sig"))
     settlements = places["merkezler"] + places["koyler"]
     roads = json.loads((DATA / "yollar.json").read_text(encoding="utf-8-sig"))
@@ -47,14 +58,15 @@ def transaction():
 
 
 def _snapshot(db):
-    settlements = [dict(row) for row in db.execute("SELECT * FROM settlements ORDER BY rowid")]
+    settlements = [dict(row) for row in db.execute("""SELECT id, ad, ilce, rakim_m, lat, lon, hastane, nufus
+                                                       FROM settlements ORDER BY rowid""")]
     for place in settlements:
         place["hastane"] = bool(place["hastane"])
         if place["nufus"] is None:
             del place["nufus"]
     return {
         "settlements": settlements,
-        "roads": [dict(row) for row in db.execute("SELECT * FROM roads ORDER BY rowid")],
+        "roads": [dict(row) for row in db.execute("SELECT * FROM yollar ORDER BY rowid")],
         "history": [dict(row) for row in db.execute("SELECT * FROM history ORDER BY rowid DESC")],
     }
 
@@ -66,7 +78,7 @@ def snapshot():
 
 def get_road(road_id):
     with transaction() as db:
-        row = db.execute("SELECT * FROM roads WHERE id = ?", (road_id,)).fetchone()
+        row = db.execute("SELECT * FROM yollar WHERE id = ?", (road_id,)).fetchone()
         return dict(row) if row else None
 
 
@@ -78,11 +90,11 @@ def change_statuses(road_ids, status, actor, reason):
     """Bir duyurunun tamamını tek işlemde kaydet."""
     with transaction() as db:
         for road_id in road_ids:
-            road = db.execute("SELECT durum FROM roads WHERE id = ?", (road_id,)).fetchone()
+            road = db.execute("SELECT durum FROM yollar WHERE id = ?", (road_id,)).fetchone()
             if road is None:
                 raise KeyError(road_id)
             if road["durum"] != status:
-                db.execute("UPDATE roads SET durum = ? WHERE id = ?", (status, road_id))
+                db.execute("UPDATE yollar SET durum = ? WHERE id = ?", (status, road_id))
                 db.execute("""INSERT INTO history (road_id, previous, current, actor, reason)
                            VALUES (?, ?, ?, ?, ?)""", (road_id, road["durum"], status, actor, reason))
         return _snapshot(db)

@@ -5,6 +5,7 @@ from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 
+from .road import road_status
 from .s1 import read
 from .store import snapshot
 
@@ -38,11 +39,7 @@ def risk(road, w):
         "buzlanma": int(w["sicaklik_c"] <= -10),
     }
     score = sum(points.values())
-    status = "acik"
-    if score >= 5 or road["durum"] == "kapali":
-        status = "kapali"
-    elif score >= 3 or road["durum"] == "riskli":
-        status = "riskli"
+    status = road_status(score, road["durum"])
     return {**road, "manuel": road["durum"], "durum": status, "skor": score,
             "puanlar": points, "hava": w}
 
