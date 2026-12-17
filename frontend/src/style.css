@@ -105,14 +105,3 @@ em { font-style: normal; font-weight: 600; color: var(--green); background: #5fe
   .collapsed header > :not(button) { display: flex }
   .collapsed header { height: 54px; width: 100% }
 }
-nav .jury-back { color: var(--green) }
-@media (min-width: 851px) and (max-width: 1220px) {
-  nav button svg { display: none }
-  nav > button { padding: 8px }
-  .map .legend { top: 72px }
-}
-@media (max-width: 600px) {
-  nav { display: grid; grid-template-columns: repeat(3,1fr); gap: 1px }
-  nav button { font-size: 13px; height: 34px }
-  nav button svg { display: none }
-}

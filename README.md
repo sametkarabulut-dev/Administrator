@@ -1,10 +1,9 @@
 # Kış Kalkanı · Bitlis
 
-Bitlis’te yol kapanmalarının köylerin hastaneye erişimini nasıl etkilediğini inceleyen CodeNight projesi. [Jüri sunumu](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/#juri) iki modülün 15 isterini ilgili ekran, kaynak ve testlerle eşleştirir. **Testleri çalıştır** ile yedi örneği güncel kayıtlar üzerinde kontrol edin. Her ekranda **Sunum** düğmesiyle geri dönün.
+Bitlis’te yol kapanmalarının köylerin hastaneye erişimini nasıl etkilediğini inceleyen CodeNight projesi. Açılış ekranı [3D Bitlis](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/). Üst menüden [Modül 1](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/#modul1) ve [Modül 2](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/#modul2) ekranlarına geçebilirsiniz.
 
 | Ekran | Veri ve kullanım |
 | --- | --- |
-| [Jüri sunumu](http://127.0.0.1:8000/#juri) | İster listesi, örnek kontrolleri ve ek haritalar |
 | [Modül 2](http://127.0.0.1:8000/#modul2) | Saatlik risk hesabı ve en yakın hastane rotası |
 | [Modül 1](http://127.0.0.1:8000/#modul1) | Jürinin sağladığı JSON dosyaları, SQLite kayıtları, durum geçmişi ve geçici kar senaryosu |
 | [3D Bitlis](http://127.0.0.1:8000/#sehir) | Yedi ilçede arazi, yollar, binalar, hastaneler ve ormanlar |
