@@ -100,11 +100,11 @@ function RoadDetails({ road, places, save, busy, level }: {
   </article>
 }
 
-export function SnowPanel() {
+export function SnowPanel({example}: {example?: string}) {
   const [data, setData] = useState<Analysis>()
   const [network, setNetwork] = useState<Network>()
-  const [tab, setTab] = useState('Yollar')
-  const [selected, select] = useState('')
+  const [tab, setTab] = useState(example === 'yerlesimler' ? 'Yerleşimler' : example === 'gecmis' ? 'Geçmiş' : 'Yollar')
+  const [selected, select] = useState(example === 'Y01' || example === 'K09' ? example : '')
   const [exploring, setExploring] = useState(false)
   const [preview, setPreview] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -151,6 +151,13 @@ export function SnowPanel() {
     const timer = window.setTimeout(() => refresh(data.level + 1), 2500)
     return () => window.clearTimeout(timer)
   }, [playing, busy, data])
+
+  const loaded = Boolean(data && network)
+  useEffect(() => {
+    if (!loaded || !example) return
+    const target = document.querySelector<HTMLElement>('.snow aside .back, .snow aside .tabs')
+    target?.scrollIntoView({block: 'start'})
+  }, [loaded, example])
 
   function chooseLevel(level: number) {
     setPlaying(false)

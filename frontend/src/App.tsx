@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Building2, MapPin, Menu, Satellite, ShieldPlus, Snowflake, Route, Waypoints, X } from 'lucide-react'
+import { Building2, ClipboardList, Menu, Satellite, ShieldPlus, Snowflake, Route, Waypoints, X } from 'lucide-react'
 import { DistrictDemo } from './DistrictDemo'
 import { SnowPanel } from './SnowPanel'
 import '@fontsource-variable/inter'
@@ -8,6 +8,7 @@ import '@fontsource-variable/plus-jakarta-sans'
 import './style.css'
 import './snow.css'
 
+const Jury = lazy(() => import('./Jury'))
 const RoutePanel = lazy(() => import('./RoutePanel'))
 const CityMap = lazy(() => import('./CityMap'))
 const SatelliteRoads = lazy(() => import('./SatelliteRoads'))
@@ -16,17 +17,19 @@ const MonthlySnow = lazy(() => import('./MonthlySnow'))
 
 function page() {
   const id = location.hash.slice(1)
-  return ['modul2', 'modul1', 'ilce', 'uydu', 'aylar', 'model'].includes(id) ? id : 'sehir'
+  return ['juri', 'modul2', 'modul1', 'ilce', 'uydu', 'aylar', 'model', 'sehir'].includes(id.split('/')[0]) ? id : 'juri'
 }
 
 function App() {
-  const [screen, setScreen] = useState(page)
+  const [path, setScreen] = useState(page)
+  const [screen, example] = path.split('/')
   const [hidden, setHidden] = useState(false)
   useEffect(() => {
-    function navigate() { setScreen(page()) }
+    function navigate() { setHidden(false); setScreen(page()); window.scrollTo(0, 0) }
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
+  if (screen === 'juri') return <Suspense fallback={<p>Sunum yükleniyor…</p>}><Jury/></Suspense>
   const archive = screen === 'uydu' || screen === 'aylar' || screen === 'model'
   const tabs = <div className="levels">
     <button aria-pressed={screen === 'uydu'} onClick={() => location.hash = 'uydu'}>Yol görüntüsü</button>
@@ -42,7 +45,7 @@ function App() {
       </button>
     </header>
     <nav>
-      <span><MapPin size={16}/>Bitlis</span>
+      <button className="jury-back" onClick={() => location.hash = 'juri'}><ClipboardList size={17}/>Sunum</button>
       <button aria-pressed={screen === 'sehir'} onClick={() => location.hash = 'sehir'}><Building2 size={17}/>3D Bitlis</button>
       <button aria-pressed={archive} onClick={() => location.hash = 'uydu'}><Satellite size={17}/>Kar arşivi</button>
       <button aria-pressed={screen === 'ilce'} onClick={() => location.hash = 'ilce'}><Waypoints size={17}/>İlçe ağı</button>
@@ -55,8 +58,8 @@ function App() {
       {screen === 'aylar' && <MonthlySnow tabs={tabs}/>}
       {screen === 'model' && <SnowModel tabs={tabs}/>}
       {screen === 'ilce' && <DistrictDemo/>}
-      {screen === 'modul1' && <SnowPanel/>}
-      {screen === 'modul2' && <RoutePanel/>}
+      {screen === 'modul1' && <SnowPanel key={path} example={example}/>}
+      {screen === 'modul2' && <RoutePanel key={path} example={example}/>}
     </Suspense>
   </div>
 }

@@ -9,12 +9,12 @@ import './routing.css'
 const hours = Array.from({length: 24}, (_, i) => String(i).padStart(2, '0') + ':00')
 const factors: Record<string, string> = { tip: 'Yol tipi', kar: 'Kar', ruzgar: 'Rüzgâr', rakim: 'Rakım', buzlanma: 'Buzlanma' }
 
-export default function RoutePanel() {
-  const [source, setSource] = useState('K06')
-  const [vehicle, setVehicle] = useState('4x4')
-  const [hour, setHour] = useState(7)
-  const [storm, setStorm] = useState(false)
-  const [selected, setSelected] = useState('')
+export default function RoutePanel({example}: {example?: string}) {
+  const [source, setSource] = useState(example === 'K09' ? 'K09' : 'K06')
+  const [vehicle, setVehicle] = useState(example === 'K09' ? 'standart' : '4x4')
+  const [hour, setHour] = useState(example === 'gece' ? 3 : example === 'hava' ? 5 : 7)
+  const [storm, setStorm] = useState(example === 's1')
+  const [selected, setSelected] = useState(example === 'hava' ? 'Y04' : example === 'Y14' ? 'Y14' : '')
   const [network, setNetwork] = useState<Network>()
   const [result, setResult] = useState<{query: string, data: Dashboard}>()
   const [error, setError] = useState(false)
@@ -30,6 +30,12 @@ export default function RoutePanel() {
     }).catch(() => { if (!request.signal.aborted) setError(true) })
     return () => request.abort()
   }, [query])
+
+  const loaded = Boolean(result && network)
+  useEffect(() => {
+    if (loaded && example && example !== 'gece' && window.innerWidth <= 850)
+      document.querySelector('.routing aside')?.scrollIntoView()
+  }, [loaded, example])
 
   if (!result || !network) return <aside>{error ? 'Rota yüklenemedi. Bağlantıyı kontrol edin.' : 'Yol ağı yükleniyor…'}</aside>
   const { settlements, roads, route } = result.data
