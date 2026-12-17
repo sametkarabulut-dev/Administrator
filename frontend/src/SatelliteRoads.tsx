@@ -15,7 +15,7 @@ type Road = {
   name: string, filter: FilterSpecification, bounds: LngLatBounds, covered: boolean
   snow: number, other: number, unknown: number
 }
-const photo = { 'raster-resampling': 'nearest', 'raster-contrast': .12 } as const
+const photo = { 'raster-resampling': 'linear', 'raster-contrast': .12 } as const
 const style: StyleSpecification = {
   version: 8,
   sources: {
@@ -129,7 +129,15 @@ export default function SatelliteRoads({ tabs }: { tabs: ReactNode }) {
 
   useEffect(() => {
     if (!map) return
-    map.setMaxZoom(detail ? 18 : 14)
+    map.setMaxZoom(after && !warning ? 18 : 14)
+    const view = map
+    let previous = view.getZoom()
+    function zoom() {
+      const next = view.getZoom()
+      if (after && !warning && (previous > 14) !== (next > 14)) setDetail(next > 14)
+      previous = next
+    }
+    map.on('zoomend', zoom)
     map.setLayoutProperty('detail', 'visibility', detail ? 'visible' : 'none')
     map.setPaintProperty('snow', 'raster-opacity', after ? 1 : 0)
     for (const layer of ['edge', 'signal', 'selected']) {
@@ -138,7 +146,8 @@ export default function SatelliteRoads({ tabs }: { tabs: ReactNode }) {
     }
     map.setPaintProperty('signal', 'line-color', after ? signalColor : '#ffffff')
     map.setFilter('selected', selected?.filter ?? ['==', ['get','road'], -1])
-  }, [map, after, lines, selected, detail, solo])
+    return () => { map.off('zoomend', zoom) }
+  }, [map, after, lines, selected, detail, solo, warning])
 
   useRoadInspection(map, lines, setSelectedName, after)
   const filtered = roads.filter(road => query ? road.name.toLocaleLowerCase('tr-TR').includes(query.toLocaleLowerCase('tr-TR'))
@@ -162,7 +171,7 @@ export default function SatelliteRoads({ tabs }: { tabs: ReactNode }) {
       <WinterKey after={after} roads={lines} detail={detail}/>
       <div className="dates">
         <button aria-pressed={!after && !detail} onClick={() => { setAfter(false); setDetail(false) }}>10 Eki 2026</button>
-        <button aria-pressed={after && !detail} onClick={() => { setAfter(true); setDetail(false) }}>9 Kas 2026</button>
+        <button aria-pressed={after && !detail} onClick={() => { setAfter(true); setDetail(false); if (map && map.getZoom() > 14) map.setZoom(14) }}>9 Kas 2026</button>
         <button aria-pressed={detail} onClick={() => { setDetail(true); setAfter(true); setWarning(''); setLines(true) }}>Yol detayı</button>
         <button title={lines ? 'Yolları gizle' : 'Yolları göster'} aria-pressed={lines} onClick={() => setLines(!lines)}>
           {lines ? <Eye size={17}/> : <EyeOff size={17}/>}Yollar
@@ -172,7 +181,7 @@ export default function SatelliteRoads({ tabs }: { tabs: ReactNode }) {
     <aside>
       {tabs}
       <div className="heading"><h1><Satellite size={18}/> Bitlis merkez ve Rahva</h1><small>{detail ? 'Esri' : '10 m'}</small></div>
-      <p>{detail ? 'Esri altlığının tarihi bilinmiyor. Yalnızca çizgi renkleri 9 Kasım kar gözlemine aittir.' : 'Uydu fotoğrafı 10 m, kar sınıfı 20 m çözünürlükte. Yakın plan için Yol detayı’nı seç.'} Kar örtüsü yolun kapandığını göstermez.</p>
+      <p>{detail ? 'Esri altlığının tarihi bilinmiyor. Yalnızca çizgi renkleri 9 Kasım kar gözlemine aittir.' : 'Uydu fotoğrafı 10 m, kar sınıfı 20 m çözünürlükte. 9 Kasım görünümünde yakınlaştırınca yol detayına geçilir.'} Kar örtüsü yolun kapandığını göstermez.</p>
       <div className="scene-result">
         <div className="heading"><b>{after ? '9 Kasım' : '10 Ekim'} 2026 · Kar ve buz</b><strong>%{scene.snowPct.toLocaleString('tr-TR',{maximumFractionDigits:1})}</strong></div>
         <small>Görüntü alanının oranı · <a href={scene.source} target="_blank" rel="noreferrer">Sahne kaydı ↗</a></small>
