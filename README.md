@@ -91,6 +91,8 @@ Obsidian’da **Klasörü kasa olarak aç** ile [Mimari](Mimari/) klasörünü s
 
 ## Kar arşivi
 
+[6 saatlik model](http://127.0.0.1:8000/#model) ekranında 2025 yılı için bir tarih ve saat seçin. Yedi ilçe merkezinde en az 1 cm yeni kar olasılığını **ERA5 sonucu** ile karşılaştırın. [Eğitim, test ve yol kapanışı için gereken veriler](models/README.md) ayrı belgelenmiştir.
+
 **Yol görüntüsü** ekranında aynı konumda 10 Ekim ve 9 Kasım 2026 çekimleri arasında geçin. Muş-Bitlis yolunu listeden seçin. **Yalnız bu yol** diğer çizgileri gizler. **Yol detayı** tarihsiz Esri görüntüsünün üzerinde 9 Kasım gözlemlerini gösterir ve internet gerektirir. Yol çizgisinin bir bölümüne tıklayarak o kısmın sınıfını görün. 10 m görüntü ve 20 m yüzey sınıfları [yerel Sentinel-2B dosyalarından](shared/data/real/imagery/README.md) gelir. Yol çevresindeki çatı, tarla ve yamaç da piksele girebilir. 11 tünel veya örtülü kesimin tamamı belirsiz sayılır. 899 kesimin 526’sı en az bir kar veya buz pikseliyle kesişir. Aynı isimli yol kesimleri listede toplanır.
 
 **Aylara göre** ekranında ay ve ilçe veya bir harita hücresi seçin. [NASA MODIS](shared/data/real/snow-monthly.md) seçilen alandaki ortalama kar örtüsünü verir. **Kar yağışlı günler** seçili ilçe merkezinde [ERA5 modelinin](shared/data/real/snowfall-days.md) günde en az 0,1 cm yeni kar hesapladığı günlerin üç yıllık ortalamasını gösterir. Örneğin Bitlis merkez için şubatta %84 örtü ve 8 gün yeni kar yağışı hesaplanır. Bu üç yıl iklim normali sayılmaz.

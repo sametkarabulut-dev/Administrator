@@ -10,11 +10,12 @@ import './snow.css'
 
 const CityMap = lazy(() => import('./CityMap'))
 const SatelliteRoads = lazy(() => import('./SatelliteRoads'))
+const SnowModel = lazy(() => import('./SnowModel'))
 const MonthlySnow = lazy(() => import('./MonthlySnow'))
 
 function page() {
   const id = location.hash.slice(1)
-  return ['modul1', 'ilce', 'uydu', 'aylar'].includes(id) ? id : 'sehir'
+  return ['modul1', 'ilce', 'uydu', 'aylar', 'model'].includes(id) ? id : 'sehir'
 }
 
 function App() {
@@ -25,10 +26,11 @@ function App() {
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
-  const archive = screen === 'uydu' || screen === 'aylar'
+  const archive = screen === 'uydu' || screen === 'aylar' || screen === 'model'
   const tabs = <div className="levels">
     <button aria-pressed={screen === 'uydu'} onClick={() => location.hash = 'uydu'}>Yol görüntüsü</button>
     <button aria-pressed={screen === 'aylar'} onClick={() => location.hash = 'aylar'}>Aylara göre</button>
+    <button aria-pressed={screen === 'model'} onClick={() => location.hash = 'model'}>6 saatlik model</button>
   </div>
   return <div className={hidden ? 'workspace collapsed' : 'workspace'}>
     <header>
@@ -49,6 +51,7 @@ function App() {
       {screen === 'sehir' && <CityMap/>}
       {screen === 'uydu' && <SatelliteRoads tabs={tabs}/>}
       {screen === 'aylar' && <MonthlySnow tabs={tabs}/>}
+      {screen === 'model' && <SnowModel tabs={tabs}/>}
       {screen === 'ilce' && <DistrictDemo/>}
       {screen === 'modul1' && <SnowPanel/>}
     </Suspense>

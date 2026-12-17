@@ -10,6 +10,7 @@ setWorkerUrl(workerUrl)
 type Props = {
   network: Network, closed: string[], missing: string[], affected?: string[], routeIds?: string[], risky?: string[]
   selected?: string, onRoad?: (id: string) => void, onPlace?: (name: string) => void
+  labels?: Record<string, string>
   children?: ReactNode
 }
 
@@ -24,7 +25,7 @@ function frame(view: Map, network: Network) {
   })
 }
 
-export function RoadMap({ network, closed, missing, affected, routeIds, risky, selected, onRoad, onPlace, children }: Props) {
+export function RoadMap({ network, closed, missing, affected, routeIds, risky, selected, onRoad, onPlace, labels, children }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<Map>()
   const [warning, setWarning] = useState('')
@@ -114,8 +115,13 @@ export function RoadMap({ network, closed, missing, affected, routeIds, risky, s
       const element = document.createElement(onPlace ? 'button' : 'div')
       element.className = village ? 'village' : 'place'
       if (missing.includes(name)) element.classList.add('cut')
-      else if (name === 'Bitlis') element.classList.add('center')
+      else if (labels ? name === selected : name === 'Bitlis') element.classList.add('center')
       element.textContent = village ? '' : name
+      if (labels) {
+        const value = document.createElement('b')
+        value.textContent = labels[name]
+        element.append(value)
+      }
       if (network.villages && !village) {
         element.className = 'hospital'
         element.textContent = '+'
@@ -123,23 +129,23 @@ export function RoadMap({ network, closed, missing, affected, routeIds, risky, s
       }
       if (affected?.includes(name)) element.classList.add('affected')
       element.title = name
-      element.setAttribute('aria-label', name)
+      element.setAttribute('aria-label', labels ? name + ' ' + labels[name] : name)
       if (onPlace) element.onclick = () => onPlace(name)
       return new Marker({ element, anchor: network.villages ? 'center' : 'bottom' }).setLngLat(coords).addTo(map)
     })
     return () => { markers.forEach(marker => marker.remove()) }
-  }, [map, network, closed, missing, affected, routeIds, risky, selected, onPlace])
+  }, [map, network, closed, missing, affected, routeIds, risky, selected, onPlace, labels])
 
   return <section className="map" aria-label="Bitlis güzergâh haritası">
     <div ref={container} className="canvas" />
-    <details className="legend">
+    {labels ? warning && <div className="model-warning">{warning}</div> : <details className="legend">
       <summary>Harita renkleri{warning && <span className="alert"> · {warning}</span>}</summary>
       {warning && <div>Yerel yol çizgileri kullanılabilir.</div>}
       <div><i />Açık</div>
       {risky && <div><i className="orange"/>Riskli</div>}
       <div><i className="red" />Kapalı</div>
       {network.villages && <><div>+ Hastane</div><div>● Köy · Kırmızıysa izole</div><div>Şematik yollar</div></>}
-    </details>
+    </details>}
     <div className="tools">
       <button title="Tüm ağı göster" onClick={() => map && frame(map, network)}><Crosshair size={18}/></button>
       <button aria-pressed={terrain} onClick={toggleTerrain}>{terrain ? '2D' : '3D'}</button>

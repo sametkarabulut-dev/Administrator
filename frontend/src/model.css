@@ -1,0 +1,18 @@
+.model-warning { position: absolute; bottom: 32px; right: 10px; background: #10273a; padding: 6px }
+.snow-model .legend { top: 76px }
+.snow-model .period { display: flex; gap: 8px; margin-bottom: 9px }
+.snow-model input { flex: 2; padding: 9px }
+.snow-model .sample { border-radius: 10px; background: #65caff12; padding: 14px }
+.snow-model .sample strong { color: var(--accent); font-size: 22px }
+.snow-model small { color: var(--muted); display: block; margin: 4px 0; font-size: 12px }
+.snow-model .sample p { margin: 9px 0 0; color: #ffda91; font-size: 13px }
+.snow-model .road { display: grid; grid-template-columns: 84px 1fr 74px; padding: 9px 2px }
+.snow-model .road b { text-align: right }
+.snow-model .road i, .snow-model .road i span { height: 5px; border-radius: 4px; display: block; background: #ffffff16 }
+.snow-model .road i span { background: var(--accent) }
+.snow-model [aria-pressed=true].road, .snow-model a { color: var(--accent) }
+.snow-model details { margin-top: 16px; font-size: 13px }
+.snow-model .place { display: grid; white-space: nowrap; gap: 2px; background: #10273a }
+.snow-model .place b { color: #abe6ff }
+.snow-model .place.center { color: white; border: 2px solid #ffce6a; z-index: 2 }
+@media (max-width: 850px) { .snow-model .legend { top: 8px } .snow-model .tools { top: auto; bottom: 35px } }
