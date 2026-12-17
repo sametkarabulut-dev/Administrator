@@ -133,3 +133,14 @@
 .city .closure-key { max-width:min(330px,calc(100% - 30px)) }
 .street-result .detour { width:100%; margin:0 0 10px; color:var(--accent); border:1px solid var(--line); font-size:13px }
 .street-result .detour[aria-pressed=true] { background:#14659c; color:white }
+.city .street-summary { width:356px; max-width:calc(100% - 24px); gap:4px; background:#121b23fa; box-shadow:var(--shadow) }
+.street-summary b { font-size:16px }
+.street-summary > div { display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:12px }
+.street-summary button { font-size:12px }
+.street-summary button:last-child { margin-left:auto }
+.street-summary .closed-dot::before, .street-summary .route-dot::before { content:""; display:inline-block; width:17px; height:4px; border-radius:4px; margin:0 5px 2px 0; background:#ff4459 }
+.street-summary .route-dot::before { background:#249fff }
+@media(max-width:850px){
+  .city .street-summary { bottom:55px; gap:3px }
+  .city:has(.street-summary) .tools { top:5px }
+}
