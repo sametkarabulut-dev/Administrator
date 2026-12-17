@@ -30,25 +30,25 @@ function App() {
   }, [])
   const archive = screen === 'uydu' || screen === 'aylar' || screen === 'model'
   const tabs = <div className="levels">
-    <button aria-pressed={screen === 'uydu'} onClick={() => location.hash = 'uydu'}>Yol görüntüsü</button>
-    <button aria-pressed={screen === 'aylar'} onClick={() => location.hash = 'aylar'}>Aylara göre</button>
-    <button aria-pressed={screen === 'model'} onClick={() => location.hash = 'model'}>6 saatlik model</button>
+    <button aria-pressed={screen === 'uydu'} onClick={() => location.hash = 'uydu'}>Uydu</button>
+    <button aria-pressed={screen === 'aylar'} onClick={() => location.hash = 'aylar'}>Aylık kar</button>
+    <button aria-pressed={screen === 'model'} onClick={() => location.hash = 'model'}>Kar tahmini</button>
   </div>
   return <div className={hidden ? 'workspace collapsed' : 'workspace'}>
     <header>
       <ShieldPlus size={31} color="#65caff" />
-      <strong>Kış Kalkanı</strong><span>{screen === 'modul1' ? 'Modül 1' : screen === 'modul2' ? 'Modül 2' : 'Bitlis'}</span>
+      <strong>Kış Kalkanı</strong><span>{screen === 'modul1' ? 'Modül 1' : screen === 'modul2' ? 'Modül 2' : screen === 'ilce' ? 'Senaryo' : archive ? 'Arşiv' : 'Bitlis'}</span>
       <button aria-label={hidden ? 'Paneli aç' : 'Paneli kapat'} onClick={() => setHidden(!hidden)}>
         {hidden ? <Menu size={19}/> : <X size={18}/>}
       </button>
     </header>
-    <nav>
+    <nav aria-label="Haritalar">
       <span><MapPin size={16}/>Bitlis</span>
       <button aria-pressed={screen === 'sehir'} onClick={() => location.hash = 'sehir'}><Building2 size={17}/>3D Bitlis</button>
       <button aria-pressed={archive} onClick={() => location.hash = 'uydu'}><Satellite size={17}/>Kar arşivi</button>
-      <button aria-pressed={screen === 'ilce'} onClick={() => location.hash = 'ilce'}><Waypoints size={17}/>İlçe ağı</button>
-      <button aria-pressed={screen === 'modul1'} onClick={() => location.hash = 'modul1'}><Snowflake size={17}/>Modül 1</button>
-      <button aria-pressed={screen === 'modul2'} onClick={() => location.hash = 'modul2'}><Route size={17}/>Modül 2</button>
+      <button aria-pressed={screen === 'ilce'} onClick={() => location.hash = 'ilce'}><Waypoints size={17}/>İlçeler</button>
+      <button aria-pressed={screen === 'modul1'} onClick={() => location.hash = 'modul1'}><Snowflake size={17}/>Yollar</button>
+      <button aria-pressed={screen === 'modul2'} onClick={() => location.hash = 'modul2'}><Route size={17}/>Rota</button>
     </nav>
     <Suspense fallback={<p>Harita yükleniyor…</p>}>
       {screen === 'sehir' && <CityMap/>}

@@ -27,7 +27,7 @@ function RoadList({ roads, places, select }: { roads: Link[], places: Places, se
     <div className="filters">
       <select aria-label="Durum" value={status} onChange={e => setStatus(e.target.value)}>
         <option value="">Durum</option>
-        <option value="new">Yeni kapanan</option>
+        {(status === 'new' || roads.some(r => r.scenario === 'kapali' && r.durum !== 'kapali')) && <option value="new">Yeni kapanan</option>}
         {Object.entries(states).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
       </select>
       <select aria-label="Yol tipi" value={surface} onChange={e => setSurface(e.target.value)}>
@@ -154,10 +154,16 @@ export function SnowPanel({example}: {example?: string}) {
 
   const loaded = Boolean(data && network)
   useEffect(() => {
-    if (!loaded || !example) return
+    if (!loaded || exploring) return
+    if (selected) {
+      document.querySelector('.snow aside')?.scrollTo(0, 0)
+      if (window.innerWidth <= 850) document.querySelector('.snow aside')?.scrollIntoView()
+      return
+    }
+    if (!example) return
     const target = document.querySelector<HTMLElement>('.snow aside .back, .snow aside .tabs')
     target?.scrollIntoView({block: 'start'})
-  }, [loaded, example])
+  }, [loaded, example, selected, exploring])
 
   function chooseLevel(level: number) {
     setPlaying(false)
@@ -194,7 +200,7 @@ export function SnowPanel({example}: {example?: string}) {
     <RoadMap network={network} closed={trialClosed} risky={risky}
       missing={trial ? trial.isolated.map(c => c.village.ad) : missing}
       affected={affected.map(c => c.village.ad)} routeIds={routeIds}
-      selected={effect?.road.id ?? selected} onRoad={select}
+      selected={effect?.road.id ?? selected} onRoad={exploring ? chooseImpact : select}
       onPlace={exploring ? name => toggleImpact(name) : select}>
       {effect && <div className="impact-banner">{effect.road.id} · {preview
         ? (effect.reopening ? 'Açılma denemesi' : 'Kapanma denemesi') : 'Önceki durum'} · Sarı halka etkilenen köy{routeIds.length > 0 && <div>Mavi hat · Hastane rotası</div>}</div>}
@@ -208,7 +214,7 @@ export function SnowPanel({example}: {example?: string}) {
             {playing ? <Pause size={18}/> : <Play size={18} fill="currentColor"/>}
           </button>
           <div><strong>{level ? 'Kar senaryosu · ' + levels[level] : 'Kayıtlı yol durumları'}</strong>
-            <small>{playing ? 'Şiddet kademeli artıyor' : 'Modül 1 · Şematik yollar'}</small>
+            <small>{playing ? 'Şiddet kademeli artıyor' : 'Oynat ile kar şiddetini artırın'}</small>
           </div>
           <button aria-label="Senaryoyu sıfırla" disabled={busy} onClick={() => chooseLevel(0)}><RotateCcw size={16}/></button>
         </div>
@@ -222,12 +228,14 @@ export function SnowPanel({example}: {example?: string}) {
       </section>
     </RoadMap>
     <aside>
+      <div className="panel-caption">{level ? 'Kar denemesi · Kayıtlar değişmez' : 'Yol kayıtları ve kar senaryoları'}</div>
       <div className="levels">
         {levels.map((label, i) => <button key={label} disabled={busy} aria-pressed={i === data.level}
           onClick={() => chooseLevel(i)}>{label}</button>)}
       </div>
       {effect ? <ImpactPanel rows={ranking} active={effect} places={places} select={chooseImpact}
         preview={preview} setPreview={setPreview} close={() => toggleImpact()}/> : <>
+      {!selected && <>
       <div className="heading"><h1><CloudSnow size={19}/>Hastane erişimi</h1><small>{villages - missing.length} / {villages} köy</small></div>
       <section className={'result' + (missing.length ? ' alert' : '')} aria-live="polite">
         <div className="bar"><div style={{width: (1 - missing.length / villages) * 100 + '%'}}/></div>
@@ -240,16 +248,18 @@ export function SnowPanel({example}: {example?: string}) {
         {missing.length ? <details><summary>Hastane bağlantısı kesilen köyler</summary>{missing.join(', ')}</details>
           : 'Tüm köyler bir hastaneye bağlı.'}
       </section>
-      <button className="impact-start" onClick={() => toggleImpact(road?.id)}>
+      </>}
+      {selected && <h1>{road ? 'Yol bilgileri' : 'Yerleşim bilgileri'}</h1>}
+      {!place && <button className="impact-start" onClick={() => toggleImpact(road?.id)}>
         <Route size={17}/>{road ? road.id + ' için etkiyi gör' : 'Hangi yol kapanırsa ne olur?'}
-      </button>
-      <details className="help">
+      </button>}
+      {level > 0 && <details className="help">
         <summary>Kar senaryosu nasıl hesaplanıyor?</summary>
         <p>Hafif kar 1, yoğun kar 2, tipi 3 puan.
           En yüksek rakım 2.000 m ve üzeriyse 1, yol asfaltsızsa 1 puan eklenir.
           3 puanda riskli, 4 ve üzerinde kapalı sayılır. Riskli yollar geçilebilir kabul edilir.
           Senaryo kayıtlı yol durumlarını değiştirmez.</p>
-      </details>
+      </details>}
       {message && <p role="status">{message}</p>}
       {selected ? <>
         <button className="back" onClick={() => { select(''); setMessage('') }}><ChevronLeft size={16}/> Listeye dön</button>
@@ -271,6 +281,8 @@ export function SnowPanel({example}: {example?: string}) {
             return <button key={label} aria-pressed={tab === label} onClick={() => setTab(label)}><Icon size={15}/>{label}</button>
           })}
         </div>
+        {tab !== 'Geçmiş' && <p className="hint">{tab === 'Yerleşimler' ? 'Komşuları ve yolları görmek için bir yer seçin.' :
+          level || watching ? 'Durumu incelemek için bir yol seçin.' : 'Durumunu güncellemek için bir yol seçin.'}</p>}
         {tab === 'Yollar' && <RoadList roads={data.roads} places={places} select={select} />}
         {tab === 'Yerleşimler' && <PlacesList items={data.settlements} select={select} />}
         {tab === 'Geçmiş' && (!data.history.length ? <p>Henüz manuel değişiklik yok.</p> :

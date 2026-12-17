@@ -13,6 +13,7 @@ export default function RoutePanel({example}: {example?: string}) {
   const [source, setSource] = useState(example === 'K09' ? 'K09' : 'K06')
   const [vehicle, setVehicle] = useState(example === 'K09' ? 'standart' : '4x4')
   const [hour, setHour] = useState(example === 'gece' ? 3 : example === 'hava' ? 5 : 7)
+  const [filter, setFilter] = useState('')
   const [storm, setStorm] = useState(example === 's1')
   const [selected, setSelected] = useState(example === 'hava' ? 'Y04' : example === 'Y14' ? 'Y14' : '')
   const [network, setNetwork] = useState<Network>()
@@ -42,18 +43,20 @@ export default function RoutePanel({example}: {example?: string}) {
   const ready = query === result.query && !error
   const names = Object.fromEntries(settlements.map(p => [p.id, p.ad]))
   const ids = (state: string) => roads.filter(r=>r.durum===state).map(r=>r.id)
-  const road = roads.find(r=>r.id===selected) ?? roads.find(r=>r.id===route.yollar[0]) ?? roads.find(r=>[r.baslangic,r.bitis].includes(source))!
+  const road = roads.find(r=>r.id===selected)
   function choose(id: string) { setSource(id); setSelected('') }
+  const visible = roads.filter(r => !filter || r.durum === filter)
   function inspect(id: string) {
     setSelected(id)
     document.querySelector('.routing aside')?.scrollTo(0, 0)
+    if (window.innerWidth <= 850) document.querySelector('.routing aside')?.scrollIntoView()
   }
   const path = route.yollar.map(id=>roads.find(r=>r.id===id)!)
   const distance = path.reduce((sum,r)=>sum+r.uzunluk_km,0)
   return <main className="routing snow">
     <RoadMap network={network} closed={ids('kapali')} risky={ids('riskli')} missing={[]}
       selected={selected} affected={[names[source]]} routeIds={ready ? route.yollar : []}
-      onRoad={setSelected} onPlace={name=>choose(settlements.find(p=>p.ad===name)!.id)}>
+      onRoad={inspect} onPlace={name=>choose(settlements.find(p=>p.ad===name)!.id)}>
       <section className="player">
         <div><strong>15 Ocak 2027</strong>
           <input type="range" min="0" max="23" aria-label="Saat" value={hour} onChange={e=>setHour(+e.target.value)}/>
@@ -66,8 +69,11 @@ export default function RoutePanel({example}: {example?: string}) {
       </section>
     </RoadMap>
     <aside>
-      <div className="heading"><h1><Route size={18}/> Hastane rotası</h1><b>{hours[hour]}</b></div>
-      <label>Başlangıç yerleşimi
+      <div className="heading"><h1><Route size={18}/> Hastane rotası</h1><select className="hour-select" aria-label="Rota saati" value={hour} onChange={e=>setHour(+e.target.value)}>
+        {hours.map((h,i)=><option key={h} value={i}>{h}</option>)}
+      </select></div>
+      <p className="hint">Başlangıç, araç veya saat değişince en düşük maliyetli rota hesaplanır.</p>
+      <label>Başlangıç
         <select value={source} onChange={e=>choose(e.target.value)}>
           {settlements.map(p=><option key={p.id} value={p.id}>{p.id} · {p.ad}</option>)}
         </select>
@@ -76,18 +82,19 @@ export default function RoutePanel({example}: {example?: string}) {
         {['standart','4x4'].map(v=><button key={v} aria-pressed={v===vehicle}
           onClick={()=>{setVehicle(v);setSelected('')}}>{v==='standart'?'Standart':'4x4 · Ambulans'}</button>)}
       </div>
-      <label className="storm"><input type="checkbox" checked={storm} onChange={e=>setStorm(e.target.checked)}/> S1 kapanışlarını da uygula</label>
+      <label className="storm"><input type="checkbox" checked={storm} onChange={e=>setStorm(e.target.checked)}/> Fırtına kapanışlarını ekle (S1)</label>
       <section className="journey" aria-live="polite">
         {!ready ? error ? 'Rota güncellenemedi.' : 'Hesaplanıyor…' : !route.hedef ?
           <><b className="alert">ULAŞILAMAZ</b><p>Bu saatte seçilen araçla hastane bağlantısı yok.</p></> :
-          <><div className="heading"><b>{names[route.hedef]} · {route.hedef}</b><strong>Maliyet {route.maliyet?.toLocaleString('tr-TR')}</strong></div>
-            <small>{distance} km · Riskli kesimlerde maliyet ×1,5</small>
+          <><div className="heading"><b>{names[route.hedef]} Hastanesi</b><strong>Maliyet {route.maliyet?.toLocaleString('tr-TR')}</strong></div>
+            <small>{distance.toLocaleString('tr-TR')} km · Riskli yolların maliyeti 1,5 kat</small>
             <div className="legs" aria-label="Yollar ve maliyetleri">{path.map(r=><button key={r.id} onClick={()=>inspect(r.id)}>
-              {r.id} · {r.uzunluk_km*(r.durum==='riskli'?1.5:1)}</button>)}</div>
+              {r.id} · {(r.uzunluk_km*(r.durum==='riskli'?1.5:1)).toLocaleString('tr-TR')}</button>)}</div>
             {!path.length && <p>Başlangıçta hastane var.</p>}
           </>}
       </section>
       {ready && road && <article>
+        <button className="dismiss" onClick={() => setSelected('')}>Detayı kapat</button>
         <div className="heading"><b>{road.id} · {road.skor} puan</b><em className={road.durum}>{states[road.durum]}</em></div>
         <p>{names[road.baslangic]} – {names[road.bitis]} · {road.uzunluk_km} km<br/>
           {road.tip} · {road.en_yuksek_rakim_m} m · Kayıt {states[road.manuel]}</p>
@@ -99,8 +106,14 @@ export default function RoutePanel({example}: {example?: string}) {
         <p>Sarı halka başlangıcı, mavi hat rotayı gösterir. Standart araç yalnızca açık yolları kullanır. 4x4 riskli yolları da kullanır. En düşük toplam maliyet seçilir.</p>
         <p>0–2 açık, 3–4 riskli, 5 ve üzeri kapalı. Manuel kayıt daha ağırsa korunur. Harita şematiktir.</p>
       </details>
-      <h2>Yollar · {roads.length}</h2>
-      {ready && roads.map(r=><button className="road" key={r.id} onClick={()=>inspect(r.id)}>
+      <h2>Yol riskleri · {visible.length}</h2>
+      <p className="hint">Hava ve risk puanını görmek için bir yol seçin.</p>
+      <div className="levels">
+        {Object.entries({'':'Tümü', ...states}).map(([id,label]) => <button key={id} aria-pressed={id === filter}
+          onClick={() => { setFilter(id); setSelected('') }}>{label}</button>)}
+      </div>
+      {ready && !visible.length && <p>Bu saatte filtreye uygun yol yok.</p>}
+      {ready && visible.map(r=><button className="road" key={r.id} onClick={()=>inspect(r.id)}>
         <span>{r.id} · {r.skor} puan<small>{names[r.baslangic]} – {names[r.bitis]}</small></span>
         <em className={r.durum}>{states[r.durum]}</em></button>)}
     </aside>

@@ -47,8 +47,8 @@ export default function SnowModel({ tabs }: { tabs: ReactNode }) {
     </RoadMap>
     <aside>
       {tabs}
-      <div className="heading"><h1>6 saatlik kar modeli</h1><small>2025 testi</small></div>
-      <p className="help">Karlı bir örnekle başlıyoruz. Tarihi değiştirebilirsin. Model, sonraki 6 saatte en az 1 cm yeni kar yağma olasılığını hesaplar. Bu bir arşiv deneyi. Yol kapanışı tahmini içermez.</p>
+      <div className="heading"><h1>6 saatlik kar tahmini</h1><small>2025 testi</small></div>
+      <p className="help">Tarih ve saat seçin. En az 1 cm yeni kar olasılığını arşiv verisiyle karşılaştırın.</p>
       <div className="period">
         <input aria-label="Arşiv tarihi" type="date" min="2025-01-01" max={dateAt(end)} value={dateAt(index)}
           onChange={e => change(Math.min(end, (e.target.valueAsNumber - start) / step + index % 4))}/>
@@ -58,14 +58,16 @@ export default function SnowModel({ tabs }: { tabs: ReactNode }) {
       </div>
       <div className="levels">
         <button aria-pressed={!reveal} onClick={()=>setReveal(false)}>Model tahmini</button>
-        <button aria-pressed={reveal} onClick={()=>setReveal(true)}>ERA5 sonucu</button>
+        <button aria-pressed={reveal} onClick={()=>setReveal(true)}>Arşiv sonucu</button>
       </div>
       <div className="sample" aria-live="polite">
-        <div className="heading"><b>{choice}</b><strong>{pct(active.probability)}</strong></div>
+        <div className="heading"><b>{choice}</b><strong>{labels[choice]}</strong></div>
+        {reveal && <small>Modelin tahmini · {pct(active.probability)}</small>}
+        <details className="explain"><summary>Hava koşulları</summary>
         <small>Önceki 6 saat · {number(active.row[0],2)} cm yeni kar</small>
         <small>{number(active.row[1])} °C · {number(active.row[2])} km/sa rüzgâr · %{active.row[3]} nem</small>
         <small>6 saatte basınç değişimi · {number(active.row[4])} hPa</small>
-        {reveal && <p>Sonraki 6 saatte {number(active.actual,2)} cm · {active.actual >= 1 ? 'Eşik aşıldı veya karşılandı' : 'Eşiğin altında'}</p>}
+        </details>
       </div>
       <div className="heading"><h2>İlçe merkezleri</h2><small>{reveal ? 'Yeni kar' : 'Olasılık'}</small></div>
       {rows.map(r => <button key={r.name} className="road" aria-pressed={choice===r.name} onClick={()=>choose(r.name)}>
@@ -77,8 +79,8 @@ export default function SnowModel({ tabs }: { tabs: ReactNode }) {
         <p>2023–2024 verileriyle eğitilen lojistik regresyon, 2025’te {number(model.test)} örnekte sınandı. {number(model.positives)} örnekte eşik karşılandı.</p>
         <p>Brier hatası {number(model.brier,4)}. Eğitim sıklığını her zaman söyleyen modelde {number(model.baselineBrier,4)}. Düşük değer daha iyi.</p>
         <p>Yeni kar çubuklarının üst sınırı 5 cm. Sayılar tam aralığı gösterir.</p>
-      </details>
       <footer><a href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noreferrer">Open-Meteo · ERA5</a> yeniden analizleri yaklaşık 25 km çözünürlüktedir. Bazı merkezler aynı hücrededir. Saha ölçümü veya canlı uyarı değildir.</footer>
+      </details>
     </aside>
   </main>
 }

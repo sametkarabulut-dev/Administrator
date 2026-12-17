@@ -22,15 +22,15 @@ export function ImpactPanel({ rows, active, places, select, close, preview, setP
   }
   return <section className="impact">
     <div className="heading">
-      <h1><Route size={18}/>Yol etkisi</h1>
-      <button onClick={close}><ChevronLeft size={15}/>Kayıtlara dön</button>
+      <h1><Route size={18}/>Erişim değişimi</h1>
+      <button onClick={close}><ChevronLeft size={15}/>Geri dön</button>
     </div>
-    <p className="help">Haritadan veya listeden bir yol seç. Her deneme seçili kar düzeyinden başlar. Kayıtlar değişmez.</p>
+    <p className="help">Bir yol seçin. Önce ve Sonra ile hastane rotalarını karşılaştırın. Kayıtlar değişmez.</p>
     <div className="impact-card" aria-live="polite">
       <div className="heading"><b>{road.id} {action}</b><em className={road.scenario}>{states[road.scenario]}</em></div>
       <small>{name(road)}</small>
       <div className="metrics">
-        <div>{reopening ? 'Erişimi geri gelen' : 'Yeni izole'}<b>{fmt(active.population)} kişi</b></div>
+        <div>{reopening ? 'Erişimi geri gelen' : 'Erişimi kesilen'}<b>{fmt(active.population)} kişi</b></div>
         <div>{reopening ? 'Yolu kısalan' : 'Yolu uzayan'}<b>{fmt(active.delayed)} kişi</b></div>
       </div>
       {[...access, ...detours, ...rerouted].map(c => <div className="route-change" key={c.village.id}>
@@ -46,11 +46,11 @@ export function ImpactPanel({ rows, active, places, select, close, preview, setP
         <button aria-pressed={preview} onClick={() => setPreview(true)}>Sonra</button>
       </div>
       <details>
-        <summary>Son durumda izole · {isolated.length} köy · {fmt(people(isolated))} kişi</summary>
+        <summary>Hastaneye ulaşamayan · {isolated.length} köy · {fmt(people(isolated))} kişi</summary>
         <small>{isolated.map(c => c.village.ad).join(', ') || 'Tüm köyler bir hastaneye bağlı.'}</small>
       </details>
     </div>
-    <p className="help">En kısa mesafe esas alınır. Riskli yollar geçilebilir. Kapanma olasılığı hesaplanmaz.</p>
+    <p className="help">En kısa rota hesaplanırken riskli yollar da kullanılır.</p>
     <div className="levels">
       {[false,true].map(open => <button key={String(open)} aria-pressed={open === reopening}
         disabled={!rows.some(r => r.reopening === open)}
