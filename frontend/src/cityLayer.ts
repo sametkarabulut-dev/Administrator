@@ -101,6 +101,8 @@ export function cityLayer(view: CityMap, data: CityData, options: CityOptions) {
       } else if (dirty && !view.isMoving()) rebuild(MercatorCoordinate.fromLngLat(view.getCenter()))
       if (!ground.geometry.index) return
       camera.projectionMatrix.fromArray(args.defaultProjectionData.mainMatrix).multiply(local)
+      trees.setSnow(options.snow)
+      ground.material.uniforms.snow.value = options.snow
       material.uniforms.snow.value = options.snow
       material.uniforms.selected.value = options.selected ?? -1
       renderer.resetState()

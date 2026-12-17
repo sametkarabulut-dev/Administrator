@@ -14,7 +14,7 @@ function treeGeometry(conifer: boolean) {
       .translate(0,0,4.1+i*1.72).toNonIndexed())
     : [crown.clone().scale(2.4,2,2.5).translate(-.82,0,4.26),
       crown.clone().scale(2.1,2.5,2.3).translate(1,.32,4.62), crown.scale(2,1.9,2.4).translate(.18,-.27,6.2)]
-  const xyz: number[] = [], rgb: number[] = []
+  const xyz: number[] = [], rgb: number[] = [], powder: number[] = []
   for (const part of [trunk, ...layers]) {
     const { position: p, normal: n } = part.attributes
     const tint = part === trunk ? [.23,.12,.05] : conifer ? [.045,.15,.083] : [.09,.25,.072]
@@ -22,11 +22,14 @@ function treeGeometry(conifer: boolean) {
       xyz.push(p.getX(i), p.getY(i), p.getZ(i))
       const light = .47 + .12 * Math.min(6,p.getZ(i)) + .38*n.getZ(i) - .14*n.getX(i) + .18*n.getY(i)
       rgb.push(...tint.map(v => v*light))
+      const cover = part === trunk ? 0 : Math.min(1, Math.max(0, n.getZ(i)*1.6 + .18))
+      powder.push(...tint.map((v,j) => (v*(1-cover) + [.56,.67,.83][j]*cover)*light))
     }
   }
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute(xyz,3))
   geometry.setAttribute('color', new Float32BufferAttribute(rgb,3))
+  geometry.userData = {rgb, powder}
   return geometry
 }
 
@@ -67,5 +70,16 @@ export function createTrees() {
       shape.dispose()
     }
   }
-  return { mesh, update, dispose }
+  let previous = -1
+  function setSnow(amount: number) {
+    if (amount === previous) return
+    previous = amount
+    for (const {geometry} of shapes) {
+      const {rgb, powder} = geometry.userData
+      const color = geometry.attributes.color
+      for (let i = 0; i < rgb.length; i++) color.array[i] = rgb[i] + (powder[i]-rgb[i])*amount
+      color.needsUpdate = true
+    }
+  }
+  return { mesh, update, dispose, setSnow }
 }

@@ -40,7 +40,7 @@ export function groundMaterial(view: View) {
   return new ShaderMaterial({
     // Tek, kesintisiz yüzey önce çizilir. Ardından bina ve ağaçlar derinlik sınamasıyla gelir.
     side: DoubleSide,
-    uniforms: { tile: { value: texture }, phase: { value: [0, 0, 1] } },
+    uniforms: { snow: { value: 0 }, tile: { value: texture }, phase: { value: [0, 0, 1] } },
     vertexShader: `
       varying vec2 coord;
       varying vec3 world;
@@ -51,6 +51,7 @@ export function groundMaterial(view: View) {
       }`,
     fragmentShader: `
       uniform sampler2D tile;
+      uniform float snow;
       uniform vec3 phase;
       varying vec2 coord;
       varying vec3 world;
@@ -78,6 +79,11 @@ export function groundMaterial(view: View) {
         c *= 1. - vec3(.12,.10,.02)*foliage;
         float earth = .15*noise(p/17.) + .11*noise(p/3.) + .09*noise(p*2.);
         earth += foliage*(.14*noise(p*.89)+.09*noise(p*3.7))*rough;
+        // Keep waterways, painted asphalt and observation lines distinct from the snowpack.
+        float soil = smoothstep(.015,.075,c.g-c.b) * (1.-smoothstep(.15,.20,c.r-c.b));
+        float drift = smoothstep(.04,.86,snow + earth - .35*(1.-normal.z));
+        vec3 powder = mix(vec3(.60,.72,.84), vec3(.96,.98,1.), .65+earth+normal.y*.28);
+        c = mix(c, powder, soil*drift);
         c *= light + grain + earth * mix(.20,1.,grass);
         gl_FragColor = vec4(c,1.);
       }`,
