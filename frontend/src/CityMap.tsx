@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { Building2, ChevronDown, Route, Waypoints, Satellite, Crosshair, GraduationCap, Layers, MapPin, Minus, Plus, Snowflake, Trees, X } from 'lucide-react'
-import { Map, type GeoJSONSource } from 'maplibre-gl'
+import { Map, LngLatBounds, type GeoJSONSource } from 'maplibre-gl'
 import { cityLayer, DETAIL_ZOOM, type Building, type CityOptions } from './cityLayer'
 import { cityStreets } from './cityStreets'
 import { loadProvince, total, visibleBuildings } from './cityData'
 import { style, terrain } from './cityStyle'
-import { bounds, mapAsset, readFeatures, spatialIndex, type Road, type XY } from './province'
+import { bounds, mapAsset, readFeatures, spatialIndex, type CityData, type Road, type XY } from './province'
 import { roadUrl, showWinter, useRoadInspection, WinterKey } from './WinterLayer'
 import { centers, HospitalInset, siteByBuilding, SiteLabels, SitePicker, university, type Site } from './CityPlaces'
-import { CityClosures } from './CityClosures'
+import { nearbyStreets } from './streetTrial'
+import { ClosureLines, useClosures, type Segment } from './CityClosures'
 import { Snowfall } from './Snowfall'
 import './city.css'
 
@@ -47,6 +48,42 @@ export default function CityMap() {
   const [snow, setSnow] = useState(85)
   const [falling, setFalling] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [closures, setClosures] = useState(false)
+  const province = useRef<CityData | undefined>(undefined)
+  const [trials,setTrials] = useState<Segment[]>([])
+  const [trial,setTrial] = useState<Segment>()
+  const {panel,overlay} = useClosures(map,closures,open => {
+    if (!open) return visit('Bitlis merkez')
+    setTrial(undefined)
+    setWinter(false)
+    setClosures(true)
+    setSelected(undefined)
+    setSite(undefined)
+  })
+
+  function tryStreet(line?: Segment) {
+    if (!map || !province.current) return
+    if (!line) {
+      const options = nearbyStreets(map,province.current)
+      setTrials(options)
+      line = options[0]
+    }
+    if (!line) {
+      setWarning('Yakında uygun yol bulunamadı. Bir ilçe merkezine gidin.')
+      return
+    }
+    setWarning('')
+    setTrial(line)
+    setStreets(true)
+    setWinter(false)
+    setSelected(undefined)
+    setSite(undefined)
+    const box = new LngLatBounds()
+    for (const p of line.points) box.extend(p)
+    const wide = map.getCanvas().clientWidth > 850
+    map.fitBounds(box, {padding:{left:wide ? 460 : 65,right:wide ? 140 : 82,top:wide ? 115 : 65,bottom:wide ? 145 : 165},
+      pitch:0, bearing:0, duration:650, maxZoom:18.5})
+    if (!wide) window.scrollTo(0,0)
+  }
 
   useEffect(() => {
     const request = new AbortController()
@@ -69,6 +106,7 @@ export default function CityMap() {
       view.setTerrain(terrain)
       try {
         const data = await loadProvince(view, request.signal)
+        province.current = data
         view.addSource('buildings', {
           type: 'geojson', data: { type: 'FeatureCollection', features: [] },
           attribution: '<a href="https://github.com/microsoft/GlobalMLBuildingFootprints">Microsoft Building Footprints</a>',
@@ -148,12 +186,13 @@ export default function CityMap() {
 
   function revealMap() {
     setClosures(false)
+    setTrial(undefined)
     if (window.innerWidth <= 850) window.scrollTo(0, 0)
   }
 
   function switchView(next: boolean) {
     if (!map) return
-    revealMap()
+    if (window.innerWidth <= 850) window.scrollTo(0,0)
     setFlat(next)
     map.setTerrain(next ? null : terrain)
     map.easeTo({ ...(next ? aerial : angle), duration: 500 })
@@ -206,9 +245,14 @@ export default function CityMap() {
     <section className="map" aria-label="Bitlis şehir modeli">
       <div className="canvas" ref={canvas} />
       {map && falling && !flat && !closures && <Snowfall/>}
-      {closures && <div className="closure-key">Kırmızı · Kapalı yol<br/>15 Ocak 2027 · Senaryo</div>}
-      {map && labels && !closures && <SiteLabels map={map} active={site} onPick={focusSite}/>}
-      {!closures && <HospitalInset onPick={focusSite}/>}
+      {overlay}
+      {map && trial && <>
+        <ClosureLines map={map} lines={[trial]} selected={trial.id}/>
+        <div className="closure-key"><b>{trial.id}</b><small>Şehir içi kapanış denemesi</small>
+          <button onClick={() => setTrial(undefined)}>Denemeyi bitir</button></div>
+      </>}
+      {map && labels && !closures && !trial && <SiteLabels map={map} active={site} onPick={focusSite}/>}
+      {!closures && !trial && <HospitalInset onPick={focusSite}/>}
       {winter && <WinterKey roads={streets} city/>}
       {warning && <p className="warning" role="alert">{warning}</p>}
       <div className="tools">
@@ -221,20 +265,20 @@ export default function CityMap() {
     </section>
     <aside>
       <h1>{closures ? 'Kapalı yollar' : 'Bitlis haritası'}</h1>
-      {!closures && <>
-      <div className="city-actions">
+      {!closures && <div className="city-actions">
         <a href="#modul2"><Route/><span>Hastane rotası bul</span></a>
         <a href="#modul1/yollar"><Waypoints/><span>Yol durumlarını yönet</span></a>
         <a href="#uydu"><Satellite/><span>Kar örtüsünü incele</span></a>
-      </div>
-      </>}
-      <CityClosures map={map} open={closures} toggle={open => {
-        if (!open) return visit('Bitlis merkez')
-        setWinter(false)
-        setClosures(true)
-        setSelected(undefined)
-        setSite(undefined)
-      }}/>
+      </div>}
+      {panel}
+      {!closures && <div className="street-trial">
+        <button disabled={!map} onClick={() => tryStreet()}>Bu bölgede sokak kapanışı dene</button>
+        {trial && <>
+          <p>Gerçek yol geometrisi üzerinde örnek kapanış. Yol kayıtları değişmez.</p>
+          {trials.map((line,i) => <button key={i} aria-pressed={trial === line} onClick={() => tryStreet(line)}>{line.id}</button>)}
+          <button onClick={() => setTrial(undefined)}>Denemeyi bitir</button>
+        </>}
+      </div>}
       {!closures && <>
       {!flat && <label className="snow-toggle"><Snowflake size={17}/>Kar yağışı · Simülasyon
         <input type="checkbox" checked={falling} onChange={e => setFalling(e.target.checked)}/>
