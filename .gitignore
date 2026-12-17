@@ -11,3 +11,4 @@ shared/data/competition/*
 !shared/data/competition/README.md
 !shared/data/competition/yerlesimler.json
 !shared/data/competition/yollar.json
+!shared/data/competition/S1_kapatma_listesi.json

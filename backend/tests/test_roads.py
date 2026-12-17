@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from backend import store
 from backend.main import app
+from backend.s1 import storm
 
 change = {"status": "kapali", "actor": "Ekip", "reason": "Yoğun kar"}
 
@@ -82,3 +83,25 @@ def test_concurrent_changes_keep_history_in_order(client):
     latest, first = data["history"]
     assert latest["previous"] == first["current"]
     assert next(r for r in data["roads"] if r["id"] == "Y17")["durum"] == latest["current"]
+
+
+def test_s1_official_files_and_import(client):
+    villages, total = storm()
+    assert [v["id"] for v in villages] == ["K03", "K04", "K05", "K08"]
+    assert total == 915
+    assert store.snapshot()["history"] == []
+    for _ in range(2):
+        storm(apply=True)
+    data = client.get("/api/snow?level=0").json()
+    assert data["population"] == total
+    assert data["isolated"] == [v["id"] for v in villages]
+    assert len(data["history"]) == 7
+    assert store.get_road("Y12")["durum"] == "kapali"
+    assert store.get_road("Y16")["durum"] == "riskli"
+
+
+def test_invalid_batch_rolls_back(client):
+    before = store.snapshot()
+    with pytest.raises(KeyError):
+        store.change_statuses(["Y08", "Y99"], "kapali", "AKOM", "Test")
+    assert store.snapshot() == before

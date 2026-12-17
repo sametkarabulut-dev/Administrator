@@ -71,12 +71,18 @@ def get_road(road_id):
 
 
 def change_status(road_id, status, actor, reason):
+    return change_statuses([road_id], status, actor, reason)
+
+
+def change_statuses(road_ids, status, actor, reason):
+    """Bir duyurunun tamamını tek işlemde kaydet."""
     with transaction() as db:
-        road = db.execute("SELECT durum FROM roads WHERE id = ?", (road_id,)).fetchone()
-        if road is None:
-            raise KeyError(road_id)
-        if road["durum"] != status:
-            db.execute("UPDATE roads SET durum = ? WHERE id = ?", (status, road_id))
-            db.execute("""INSERT INTO history (road_id, previous, current, actor, reason)
-                       VALUES (?, ?, ?, ?, ?)""", (road_id, road["durum"], status, actor, reason))
+        for road_id in road_ids:
+            road = db.execute("SELECT durum FROM roads WHERE id = ?", (road_id,)).fetchone()
+            if road is None:
+                raise KeyError(road_id)
+            if road["durum"] != status:
+                db.execute("UPDATE roads SET durum = ? WHERE id = ?", (status, road_id))
+                db.execute("""INSERT INTO history (road_id, previous, current, actor, reason)
+                           VALUES (?, ?, ?, ?, ?)""", (road_id, road["durum"], status, actor, reason))
         return _snapshot(db)

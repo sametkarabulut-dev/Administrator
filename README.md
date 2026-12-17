@@ -21,6 +21,12 @@ Bitlis’te yol kapanmalarının köylerin hastaneye erişimini nasıl etkiledi�
 3. Yol satırını veya haritadaki bağlantıyı seçin. Yeni durumu, işlemi yapanı ve gerekçeyi girip kaydedin. **Geçmiş** eski ve yeni durumu, adı, gerekçeyi ve zamanı gösterir. Aynı durumu tekrar kaydetmek geçmişi çoğaltmaz.
 4. Kalıcı kayıtları değiştirmeden **Yoğun** senaryosunu deneyin. İlk verilerde Y22 ve Y24 birlikte kapanınca Kartalkaya’daki 85 kişi hastane erişimini kaybeder. Kayıtlar’a dönerek denemeyi bitirin.
 
+## S1 · Fırtına uyarısı 2027/03
+
+`uv run --project backend --locked python -m backend.s1` özgün yarışma dosyaları ile [kapatma listesini](shared/data/competition/S1_kapatma_listesi.json) okur. Y12 zaten kapalıdır. Yedi hastaneden başlayan BFS açık ve riskli yolları iki yönde tarar. Ulaşılamayan köyler K03 Çatakbaşı (180), K04 Yaylakonak (95), K05 Dereboyu (520) ve K08 Sarıçiçek (120). **Toplam 915 kişi.** Hava verisi kullanılmaz. Zaman ve bellek maliyeti O(V + E).
+
+Duyurudaki yedi kapanışı Modül 1’e ve geçmişe yazmak için `uv run --project backend --locked python -m backend.s1 --apply` çalıştırın. Diğer manuel kayıtlar korunur. Tekrar çalıştırmak aynı durum için geçmiş kaydını çoğaltmaz.
+
 ## Çalıştırma
 
 Node.js 24 veya 26, npm ve [uv](https://docs.astral.sh/uv/getting-started/installation/) gerekir. İlk kurulum için internete bağlanın. Windows’ta proje kökünde `.\baslat.cmd` çalıştırın. [Uygulamayı açın](http://127.0.0.1:8000). Durdurmak için Ctrl+C kullanın.
