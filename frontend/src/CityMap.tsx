@@ -8,8 +8,9 @@ import { style, terrain } from './cityStyle'
 import { bounds, mapAsset, readFeatures, spatialIndex, type CityData, type Road, type XY } from './province'
 import { roadUrl, showWinter, useRoadInspection, WinterKey } from './WinterLayer'
 import { centers, HospitalInset, siteByBuilding, SiteLabels, SitePicker, university, type Site } from './CityPlaces'
+import { useStreetEffect } from './StreetEffect'
 import { nearbyStreets } from './streetTrial'
-import { ClosureLines, useClosures, type Segment } from './CityClosures'
+import { useClosures, type Segment } from './CityClosures'
 import { Snowfall } from './Snowfall'
 import './city.css'
 
@@ -51,6 +52,7 @@ export default function CityMap() {
   const province = useRef<CityData | undefined>(undefined)
   const [trials,setTrials] = useState<Segment[]>([])
   const [trial,setTrial] = useState<Segment>()
+  const effect = useStreetEffect(map,trial,()=>setTrial(undefined))
   const {panel,overlay} = useClosures(map,closures,open => {
     if (!open) return visit('Bitlis merkez')
     setTrial(undefined)
@@ -72,7 +74,8 @@ export default function CityMap() {
       return
     }
     setWarning('')
-    setTrial(line)
+    setTrial({...line})
+    document.querySelector('.city aside')?.scrollTo(0,0)
     setStreets(true)
     setWinter(false)
     setSelected(undefined)
@@ -246,11 +249,7 @@ export default function CityMap() {
       <div className="canvas" ref={canvas} />
       {map && falling && !flat && !closures && <Snowfall/>}
       {overlay}
-      {map && trial && <>
-        <ClosureLines map={map} lines={[trial]} selected={trial.id}/>
-        <div className="closure-key"><b>{trial.id}</b><small>Şehir içi kapanış denemesi</small>
-          <button onClick={() => setTrial(undefined)}>Denemeyi bitir</button></div>
-      </>}
+      {effect.overlay}
       {map && labels && !closures && !trial && <SiteLabels map={map} active={site} onPick={focusSite}/>}
       {!closures && !trial && <HospitalInset onPick={focusSite}/>}
       {winter && <WinterKey roads={streets} city/>}
@@ -264,22 +263,23 @@ export default function CityMap() {
       </div>
     </section>
     <aside>
-      <h1>{closures ? 'Kapalı yollar' : 'Bitlis haritası'}</h1>
-      {!closures && <div className="city-actions">
+      <h1>{trial ? 'Kapanışın etkisi' : closures ? 'Kapalı yollar' : 'Bitlis haritası'}</h1>
+      {!closures && !trial && <div className="city-actions">
         <a href="#modul2"><Route/><span>Hastane rotası bul</span></a>
         <a href="#modul1/yollar"><Waypoints/><span>Yol durumlarını yönet</span></a>
         <a href="#uydu"><Satellite/><span>Kar örtüsünü incele</span></a>
       </div>}
-      {panel}
+      {!trial && panel}
+      {effect.panel}
       {!closures && <div className="street-trial">
-        <button disabled={!map} onClick={() => tryStreet()}>Bu bölgede sokak kapanışı dene</button>
+        {!trial && <button disabled={!map} onClick={() => tryStreet()}>Bu bölgede sokak kapanışı dene</button>}
         {trial && <>
-          <p>Gerçek yol geometrisi üzerinde örnek kapanış. Yol kayıtları değişmez.</p>
-          {trials.map((line,i) => <button key={i} aria-pressed={trial === line} onClick={() => tryStreet(line)}>{line.id}</button>)}
-          <button onClick={() => setTrial(undefined)}>Denemeyi bitir</button>
+          <h2>Yakındaki diğer kesimleri dene</h2>
+          {trials.map((line,i) => <button key={i} aria-pressed={trial.points === line.points} onClick={() => tryStreet(line)}>{line.id}</button>)}
+
         </>}
       </div>}
-      {!closures && <>
+      {!closures && !trial && <>
       {!flat && <label className="snow-toggle"><Snowflake size={17}/>Kar yağışı · Simülasyon
         <input type="checkbox" checked={falling} onChange={e => setFalling(e.target.checked)}/>
       </label>}

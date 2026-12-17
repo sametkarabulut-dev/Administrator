@@ -115,7 +115,11 @@ Obsidian’da **Klasörü kasa olarak aç** ile [Mimari](Mimari/) klasörünü s
 
 **Kapalı yolları göster** seçilen saatte Modül 2’nin kapalı saydığı bağlantıları kırmızı çizer. Çizgiyi veya liste satırını seçtiğinizde harita iki uca yaklaşır. Yarışma dosyalarında yalnızca uç koordinatları bulunduğu için çizgi şematiktir.
 
-**Bu bölgede sokak kapanışı dene** haritanın merkezine yakın bir OpenStreetMap yolunun kıvrımlarını izler. Bir ilçe merkezi seçip beş adede kadar yakın yol kesimini karşılaştırabilirsiniz. Bu görsel deneme gerçek kapanış bilgisi sağlamaz ve SQLite kayıtlarını değiştirmez.
+**Bu bölgede sokak kapanışı dene** ile bir kesimi kapatın. **Önce** ve **Sonra** seçili başlangıçtan en yakın hastane noktasına giden yolu gösterir. **Alternatif yola yakınlaş** rotanın değişen bölümünü çizer. Bu deney SQLite kayıtlarını ve yarışma yollarını değiştirmez.
+
+[Şehir grafı](frontend/src/streetGraph.ts) aynı koordinatı paylaşan yol noktalarını birleştirir. Tek yönleri korur ve geçilebilirliği belirsiz `track` yollarını dışarıda bırakır. Hastanelerden ters yönde çok kaynaklı Dijkstra ile başlangıç mesafeleri hesaplanır. Seçili kesimin kenarları çıkarılıp işlem tekrarlanır. Her tarama O((V+E) log V) zaman ve O(V+E) bellek kullanır. Kapanıştan önce rotası olmayan noktalar yeni kayba dahil edilmez.
+
+[2020 nüfus tahminleri ve kapsam](shared/data/real/province/roads.md) yalnızca simülasyon içindir. İl sınırı, eksik yol kayıtları, girişler ve yaya bağlantıları sonucu etkiler. Mesafeler yaklaşık yol uzunluğudur. Ambulans sevki veya canlı navigasyon için kullanılmamalıdır.
 
 [Şehir görünümünde](http://127.0.0.1:8000/#sehir) **Tüm ili göster** ile Bitlis’in yedi ilçesine bakın. **İlçe merkezleri ve diğer yerler** bölümünü açıp bir ilçe seçin. İlçe adının yazdığı yeşil düğme ile orman yoluna gidin. Aramada **Hizan köy**, **Tatvan hastane** veya **Bitlis Kalesi** deneyin. **BEÜ** Rahva yerleşkesini açar. Binayı seçerek kaynağını ve yaklaşık taban alanını görebilirsiniz.
 

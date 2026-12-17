@@ -26,8 +26,8 @@ function fit(map: Map, lines: Segment[]) {
 }
 
 // Overlay above the 3D surface. All coordinates follow the map camera, including tilt.
-export function ClosureLines({map, lines, selected, pick}: {
-  map: Map, lines: Segment[], selected: string, pick?: (id: string) => void
+export function ClosureLines({map, lines, selected, pick, route, hideLabels}: {
+  route?: boolean, hideLabels?: boolean, map: Map, lines: Segment[], selected: string, pick?: (id: string) => void
 }) {
   const [, update] = useState(0)
   useEffect(() => {
@@ -55,15 +55,15 @@ export function ClosureLines({map, lines, selected, pick}: {
       return <div key={line.id} className={active ? 'segment focused' : 'segment'}>
         <svg aria-hidden="true">
           <polyline points={coords} stroke="#fff" strokeWidth={active ? 18 : 10}/>
-          <polyline points={coords} stroke="#801127" strokeWidth={active ? 15 : 8}/>
-          <polyline points={coords} stroke="#f62743" strokeWidth={active ? 11 : 5}/>
-          {active && <polyline points={coords} stroke="white" strokeWidth="2" strokeDasharray="9 10"/>}
-          {[a,b].map((p,i) => <circle key={i} cx={p.x} cy={p.y} r={active ? 8 : 4} fill="#96172d" stroke="white" strokeWidth="2"/>)}
+          <polyline points={coords} stroke={route ? "#073769" : "#801127"} strokeWidth={active ? 15 : 8}/>
+          <polyline points={coords} stroke={route ? "#0788ef" : "#f62743"} strokeWidth={active ? 11 : 5}/>
+          {active && !route && <polyline points={coords} stroke="white" strokeWidth="2" strokeDasharray="9 10"/>}
+          {[a,b].map((p,i) => <circle key={i} cx={p.x} cy={p.y} r={active ? 8 : 4} fill={route ? "#0754a2" : "#96172d"} stroke="white" strokeWidth="2"/>)}
           {pick && <polyline points={coords} className="line-hit" stroke="transparent" strokeWidth="21"
             onClick={() => pick(line.id)}><title>{line.id} · {line.names.join(' – ')}</title></polyline>}
         </svg>
         {label && pick && <button className="closure-pin" style={{left:x, top:y}} onClick={() => pick(line.id)}>{line.id}</button>}
-        {active && [a,b].map((p,i) => <span className="end-label" key={i}
+        {active && !hideLabels && [a,b].map((p,i) => <span className="end-label" key={i}
           style={{left:p.x, top:p.y + ((i ? b.y<a.y : a.y<=b.y) ? -30 : 30)}}>{line.names[i]}</span>)}
       </div>
     })}
