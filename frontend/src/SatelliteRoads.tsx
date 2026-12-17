@@ -181,17 +181,20 @@ export default function SatelliteRoads({ tabs }: { tabs: ReactNode }) {
     <aside>
       {tabs}
       <div className="heading"><h1><Satellite size={18}/> Bitlis merkez ve Rahva</h1><small>{detail ? 'Esri' : '10 m'}</small></div>
-      <p>{detail ? 'Esri altlığının tarihi bilinmiyor. Yalnızca çizgi renkleri 9 Kasım kar gözlemine aittir.' : 'Uydu fotoğrafı 10 m, kar sınıfı 20 m çözünürlükte. 9 Kasım görünümünde yakınlaştırınca yol detayına geçilir.'} Kar örtüsü yolun kapandığını göstermez.</p>
+      <p>{detail ? 'Yol renkleri 9 Kasım’a ait. Esri fotoğrafının tarihi bilinmiyor.' : 'Haritadaki tarihlerle kar öncesini ve sonrasını karşılaştırın.'} Kar örtüsü yolun kapandığını göstermez.</p>
       <div className="scene-result">
         <div className="heading"><b>{after ? '9 Kasım' : '10 Ekim'} 2026 · Kar ve buz</b><strong>%{scene.snowPct.toLocaleString('tr-TR',{maximumFractionDigits:1})}</strong></div>
         <small>Görüntü alanının oranı · <a href={scene.source} target="_blank" rel="noreferrer">Sahne kaydı ↗</a></small>
       </div>
-      <div className="heading"><h2>9 Kasım · Yol çevresi</h2><small>{meta.roadCount} kesim</small></div>
+      <details className="explain"><summary>9 Kasım yol özeti · {meta.roadCount} kesim</summary>
       <div className="metrics">
         <div>Kar veya buz<b>{km(meta.snowKm * 1000)}</b></div>
         <div>Belirsiz<b>{km(meta.unknownKm * 1000)}</b></div>
       </div>
       <p className="help">Toplam {km(meta.totalKm * 1000)} yol çizgisi incelendi. {meta.snowRoadCount} kesimin en az bir bölümü kar veya buz görülen piksellerden geçiyor.</p>
+      <p>Uydu fotoğrafı 10 m, kar sınıfı 20 m çözünürlüktedir.</p>
+      </details>
+      <h2>Yollarda kar ve buz · 9 Kasım</h2>
       {selected && <article className="scene-result" aria-live="polite">
         <div className="heading"><b>{selected.name}</b><button title="Seçimi kaldır" onClick={() => setSelectedName(undefined)}><X size={16}/></button></div>
         <small>Kar veya buz · {km(selected.snow)} / {km(total(selected))}</small>
@@ -208,7 +211,7 @@ export default function SatelliteRoads({ tabs }: { tabs: ReactNode }) {
       {filtered.slice(0,40).map(road => <button className="road" key={road.name} aria-pressed={road === selected} onClick={() => focus(road)}>
         <span>{road.name}</span><b>{road.unknown === total(road) ? 'Belirsiz' : km(road.snow)}</b>
       </button>)}
-      {filtered.length > 40 && <p>İlk 40 sonuç gösteriliyor. Kesim numarasıyla aramayı daraltabilirsin.</p>}
+      {filtered.length > 40 && <p>İlk 40 sonuç gösteriliyor. Yol adı veya numarasıyla arayın.</p>}
       <footer>Contains modified Copernicus Sentinel data [2026]. Yol çizgileri © OpenStreetMap katkıcıları.</footer>
     </aside>
   </main>
