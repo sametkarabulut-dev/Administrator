@@ -40,6 +40,7 @@ def plan(kaynak: str, arac: Vehicle, saat: str, x_service_key: str = Header(""))
 
 class Question(BaseModel):
     soru: str = Field(min_length=1, max_length=500)
+    yerel: bool = False
 
 
 @app.post("/api/ajan")
@@ -50,7 +51,7 @@ def ask(question: Question, harita: bool = False):
     request = Request(url, data=question.model_dump_json().encode(),
                       headers={"Content-Type": "application/json"})
     try:
-        with urlopen(request, timeout=8) as response:
+        with urlopen(request, timeout=18) as response:
             return json.load(response)
     except HTTPError as error:
         raise HTTPException(error.code, json.load(error)["detail"]) from error

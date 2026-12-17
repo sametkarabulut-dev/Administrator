@@ -1,6 +1,6 @@
 FROM node:24-bookworm-slim AS agent
 WORKDIR /app
-COPY agent/server.mjs agent/
+COPY agent/*.mjs agent/
 COPY frontend/src/decision.ts frontend/src/
 COPY shared/data/competition/yerlesimler.json shared/data/competition/
 CMD ["node", "agent/server.mjs"]

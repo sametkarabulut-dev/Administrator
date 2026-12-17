@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import locations from '../shared/data/competition/yerlesimler.json' with { type:'json' }
 import { parseQuestion, answer, QuestionError } from '../frontend/src/decision.ts'
+import { interpret } from './deepseek.mjs'
 
 const places = [...locations.merkezler,...locations.koyler]
 const core = process.env.CORE_URL || 'http://127.0.0.1:8000'
@@ -28,11 +29,19 @@ createServer(async (req,res) => {
       body+=chunk
       if (body.length>4096) throw new QuestionError('İstek çok büyük.')
     }
-    let question
-    try { question=JSON.parse(body)?.soru } catch { throw new QuestionError('Geçerli JSON gönderin.') }
+    let request
+    try { request=JSON.parse(body) } catch { throw new QuestionError('Geçerli JSON gönderin.') }
+    const question=request?.soru
     if (typeof question!=='string'||!question.trim()||question.length>500)
       throw new QuestionError('1–500 karakterlik bir soru yazın.')
-    const params = parseQuestion(question,places)
+    let params
+    if (!request.yerel && process.env.DEEPSEEK_API_KEY) {
+      log('DeepSeek çağrısı')
+      try { params = await interpret(question,places) }
+      catch (error) { log('yerel çözümleyiciye geçildi',{type:error.name,status:error.status}) }
+    }
+    const model = params ? 'DeepSeek Flash' : 'Yerel çözümleyici'
+    params ??= parseQuestion(question,places)
     log('çözümlendi',params)
     log('çekirdek çağrısı')
     const response = await fetch(core+'/internal/plan?'+new URLSearchParams(params),{
@@ -49,6 +58,7 @@ createServer(async (req,res) => {
     const data=await response.json()
     log('hava',{kaynak:data.hava_verisi})
     const result=answer(question,params,data)
+    result.model=model
     log('yanıt',{hedef:result.hedef,rota:result.rota,maliyet:result.maliyet})
     send(200,req.url==='/sor?map=1'?{result,data}:result)
   } catch (error) {

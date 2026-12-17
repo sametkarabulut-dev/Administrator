@@ -12,16 +12,26 @@
 .agent p[role=alert] { color:#ffafaa }
 .agent section p { border-bottom:1px solid var(--line); padding-bottom:10px }
 .agent pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px; line-height:1.6 }
-.agent-key { position:absolute; bottom:40px; right:16px; background:var(--panel); border-radius:10px; padding:10px 14px; font-size:13px; pointer-events:none }
-.agent-key b { display:block; margin-top:4px }
-.agent .hospital { display:grid; place-content:center }
-.agent .hospital[data-name="Mutki"]::after { top:-2px; right:24px }
-.agent .hospital.affected { outline:3px solid #ffe157; outline-offset:3px }
-@media(min-width:851px) and (max-width:1260px) {
-  .agent .legend { top:75px }
-}
+.agent-key { position:absolute; bottom:42px; right:16px; background:#101d26f5; border:1px solid #456575; border-radius:14px; padding:12px; font-size:14px; max-width:calc(100% - 32px); box-shadow:var(--shadow) }
+.agent-key div { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px }
+.agent-key button { background:#254255; color:#ade4ff; padding:8px; font-size:12px }
+.agent-key button:is(:hover,[aria-pressed=true]) { background:var(--accent); color:#132433 }
+.agent-key .follow { background:var(--accent); color:#082338; font-weight:700 }
+.route-car { position:absolute; transform:translate(-50%,-50%); background:white; color:#d81133; font-size:20px; display:grid; place-items:center; border-radius:50%; width:34px; height:34px; border:3px solid #054472; box-shadow:0 0 0 7px #0bb6ff55 }
+.agent-lines .moving { animation:route-flow 1.2s linear infinite }
+@keyframes route-flow { to { stroke-dashoffset:-42 } }
+@media(prefers-reduced-motion:reduce){ .agent-lines .moving { animation:none } }
+.agent-lines > :is(strong,button) { position:absolute; white-space:nowrap; border-radius:9px; box-shadow:0 2px 8px #0008; border:2px solid white; background:#122c40; padding:6px 9px; color:white; font-size:13px; transform:translate(-50%,-50%) }
+.agent-lines .route-tag { background:#006399; pointer-events:auto }
+.agent-lines .kapali { background:#ae142a }
+.agent-lines .riskli { background:#8d5205 }
+.agent-lines .route-target { background:#006747; transform:translate(-50%,0) }
+.agent-lines .route-origin { transform:translate(-50%,-100%) }
+.agent .city .tools button:first-child { width:40px }
 @media(max-width:850px) {
   .agent { display:flex; flex-direction:column }
   .agent aside { order:-1 }
-  .agent-key { bottom:54px }
+  .agent-key { bottom:52px; padding:8px; font-size:12px; right:8px; max-width:calc(100% - 16px) }
+  .agent-key button { font-size:11px; padding:6px }
+  .agent-lines > :is(strong,button) { font-size:11px; padding:4px }
 }

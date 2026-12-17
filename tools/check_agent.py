@@ -12,7 +12,7 @@ AGENT = "http://127.0.0.1:8011"
 
 
 def request(url, question=None):
-    body = json.dumps({"soru": question}).encode() if question else None
+    body = json.dumps({"soru": question, "yerel": True}).encode() if question else None
     with urlopen(Request(url, body, {"Content-Type": "application/json"}), timeout=15) as response:
         return json.load(response)
 
