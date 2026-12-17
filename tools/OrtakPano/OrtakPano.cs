@@ -26,7 +26,7 @@ class OrtakPano : Form {
     string local;
     int sent;
     uint sequence;
-    DateTime expires;
+    DateTime pairingDeadline;
     bool active, sending, stopped;
     static readonly Encoding Utf8 = new UTF8Encoding(false,true);
 
@@ -98,7 +98,7 @@ class OrtakPano : Form {
         Add(state,"Bir rol seçin. Mevcut pano paylaşılmaz.",24,211,412,46);
         Add(pin,"",24,257,412,30);
         pin.ForeColor=Color.LightSkyBlue;
-        Add(progress,"30 dakika • Yeni metinler, şifreler dahil, aktarılabilir.\nÖzel bilgi kopyalamadan önce paylaşımı durdurun.",24,292,412,64);
+        Add(progress,"Süresiz • Yeni metinler, şifreler dahil, aktarılabilir.\nÖzel bilgi kopyalamadan önce paylaşımı durdurun.",24,292,412,64);
         Add(stop,"Durdur ve kapat",24,364,412,39);
         foreach(Button b in new[]{send,receive,stop}) {
             b.FlatStyle=FlatStyle.Flat;
@@ -133,7 +133,7 @@ class OrtakPano : Form {
         }
         send.Enabled=receive.Enabled=peer.Enabled=false;
         sending=host;
-        expires=DateTime.UtcNow.AddMinutes(15);
+        pairingDeadline=DateTime.UtcNow.AddMinutes(15);
         tick.Start();
         try {
             if(host) {
@@ -160,7 +160,7 @@ class OrtakPano : Form {
             if(stopped) return;
             state.Text="Kodları karşılaştırın  ·  "+other;
             string warning=host?"Yeni kopyaladığın tüm metinler diğer bilgisayara gönderilecek.":"Gelen metinler bu bilgisayarın panosunun üzerine yazılacak.";
-            if(MessageBox.Show(this,pin.Text+"\n\n"+warning+"\n\nKodlar aynı mı? 30 dakikalık aktarımı başlatmak istiyor musun?",
+            if(MessageBox.Show(this,pin.Text+"\n\n"+warning+"\n\nKodlar aynı mı? Siz durdurana veya bağlantı kesilene kadar sürecek aktarımı başlatmak istiyor musun?",
                    "Ortak Pano • "+other,MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) {
                 Finish("Eşleştirme iptal edildi.");return;
             }
@@ -170,7 +170,6 @@ class OrtakPano : Form {
             await Task.Run(()=>{writer.Write((byte)1);writer.Flush();if(reader.ReadByte()!=1)throw new InvalidDataException();});
             if(stopped) return;
             sequence=GetClipboardSequenceNumber();
-            expires=DateTime.UtcNow.AddMinutes(30);
             active=true;
             state.Text=host?"CANLI • Yeni metinler gönderiliyor":"CANLI • Gelen metni Ctrl+V ile yapıştır";
             Text=state.Text;
@@ -182,7 +181,7 @@ class OrtakPano : Form {
                     else if(ack!=0) throw new InvalidDataException();
                 } else {
                     string text=await Task.Run(()=>Read(reader));
-                    if(stopped || DateTime.UtcNow>=expires) return;
+                    if(stopped) return;
                     if(text.Length>0) {
                         Clipboard.SetText(text,TextDataFormat.UnicodeText);
                         sent++;
@@ -195,10 +194,11 @@ class OrtakPano : Form {
     }
     DateTime last=DateTime.MinValue;
     void Poll() {
-        var left=expires-DateTime.UtcNow;
-        if(left<=TimeSpan.Zero){Finish("Süre doldu.");return;}
-        if(!active) return;
-        progress.Text=String.Format("Kalan {0:00}:{1:00}    •    {2} metin aktarıldı\nÖzel bilgi kopyalamadan önce durdurun.",left.Minutes,left.Seconds,sent);
+        if(!active) {
+            if(DateTime.UtcNow>=pairingDeadline) Finish("Eşleştirme süresi doldu.");
+            return;
+        }
+        progress.Text=String.Format("Süresiz    •    {0} metin aktarıldı\nÖzel bilgi kopyalamadan önce durdurun.",sent);
         if(!sending) return;
         try {
             uint now=GetClipboardSequenceNumber();
