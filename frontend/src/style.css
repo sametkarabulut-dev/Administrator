@@ -1,0 +1,46 @@
+* { box-sizing: border-box }
+body { font: 15px/1.45 "Segoe UI", sans-serif; color: #142b40; background: #f8fafc }
+header, header small, button, .heading, h2, .legend, .metrics { display: flex; align-items: center; gap: 10px }
+header { height: 68px; background: #10283a; color: white; padding: 0 26px }
+header strong { font-size: 22px }
+header span { border-left: 1px solid #547082; padding-left: 14px; margin-left: 5px; color: #d3e0e9 }
+header small { margin-left: auto; color: #8ff5dd; font-weight: 600 }
+main { display: grid; grid-template-columns: 1fr clamp(380px, 31vw, 460px); height: calc(100dvh - 68px) }
+.map { position: relative; background: #223b4d }
+.canvas { position: absolute; inset: 0 }
+.place, .legend, .warning { background: #10283a; color: white; padding: 5px 10px; border-radius: 6px; font: 600 13px "Segoe UI", sans-serif; box-shadow: 0 2px 8px #0003 }
+.place { border-bottom: 3px solid #4fefd1 }
+.center { background: white; color: #10283a; font-size: 16px }
+.cut { background: #982f24; border-color: #ff705f }
+.legend { position: absolute; left: 16px; bottom: 34px; padding: 10px 14px }
+.legend i { width: 22px; border-top: 3px solid #4fefd1 }
+.legend .red { border-top: 3px dashed #ff705f; margin-left: 8px }
+.warning { position: absolute; top: 0; right: 10px; max-width: 70%; color: white }
+aside { background: white; padding: 24px; overflow: auto }
+.heading { justify-content: space-between }
+h1 { font-size: 24px; margin: 0; letter-spacing: -.6px }
+h2 { margin: 22px 0 7px; font-size: 16px }
+p, footer { color: #546b7c; font-size: 14px; margin: 8px 0 18px }
+button { background: transparent; color: #12665f; padding: 6px 0; font: 600 14px "Segoe UI", sans-serif; cursor: pointer; border: 0 }
+button:disabled { opacity: .55; cursor: default }
+.result { background: #e5f7f2; border-radius: 12px; padding: 16px; color: #095c50; font-size: 14px }
+.alert { background: #fff0e9; color: #923727 }
+.metrics { color: #294554; font-size: 13px; margin-bottom: 10px }
+.metrics div { flex: 1 }
+.metrics div + div { border-left: 1px solid #abcdc5; padding-left: 14px }
+b { display: block; font-size: 24px }
+.road { width: 100%; padding: 11px 0; color: inherit; border-bottom: 1px solid #e6ecf1; text-align: left }
+.road:hover { background: #f1f6f8 }
+.road small { margin-left: auto; color: #586e80; font-weight: 400 }
+em { font-style: normal; color: #096454; background: #e5f7f2; font-size: 12px; padding: 5px; text-align: center; width: 57px; border-radius: 6px }
+[aria-pressed=true] em { background: #ffebe7; color: #a12c1f }
+footer { margin-top: 18px; font-size: 13px }
+@media (max-width: 760px) {
+  header { height: 54px; padding: 0 12px; gap: 6px }
+  header span { padding-left: 8px; font-size: 13px }
+  main { display: block; height: auto }
+  .map { height: 48dvh; min-height: 330px }
+  aside { padding: 16px }
+  .road { font-size: 13px; gap: 5px }
+  .place { font-size: 11px; padding: 3px 5px }
+}
