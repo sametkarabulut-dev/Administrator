@@ -1,11 +1,16 @@
 import json
+import os
+import secrets
 from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 from .access import unreachable
-from .risk import router as risk_router
+from .risk import Vehicle, dashboard, router as risk_router
 from .roads import router
 from .snow import analyze
 from .store import snapshot
@@ -16,6 +21,41 @@ road_ids = {road["id"] for road in network["roads"]}
 app = FastAPI(title="Kış Kalkanı | Bitlis")
 app.include_router(router)
 app.include_router(risk_router)
+SERVICE_KEY = os.getenv("SERVICE_KEY") or secrets.token_hex(32)
+if key_file := os.getenv("SERVICE_KEY_FILE"):
+    Path(key_file).write_text(SERVICE_KEY, encoding="utf8")
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "service": "core"}
+
+
+@app.get("/internal/plan")
+def plan(kaynak: str, arac: Vehicle, saat: str, x_service_key: str = Header("")):
+    if not secrets.compare_digest(x_service_key.encode(), SERVICE_KEY.encode()):
+        raise HTTPException(401, "Servis anahtarı geçersiz")
+    return dashboard(kaynak, arac, saat)
+
+
+class Question(BaseModel):
+    soru: str = Field(min_length=1, max_length=500)
+
+
+@app.post("/api/ajan")
+def ask(question: Question, harita: bool = False):
+    url = os.getenv("AGENT_URL", "http://127.0.0.1:8001") + "/sor"
+    if harita:
+        url += "?map=1"
+    request = Request(url, data=question.model_dump_json().encode(),
+                      headers={"Content-Type": "application/json"})
+    try:
+        with urlopen(request, timeout=8) as response:
+            return json.load(response)
+    except HTTPError as error:
+        raise HTTPException(error.code, json.load(error)["detail"]) from error
+    except (URLError, TimeoutError, ValueError) as error:
+        raise HTTPException(503, "Ajan servisine ulaşılamadı.") from error
 
 
 @app.get("/api/snow")

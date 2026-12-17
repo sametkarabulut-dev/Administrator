@@ -1,11 +1,12 @@
 import json
+import os
 import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
 
 from .schema_v2 import migrate
 
-DB_PATH = Path(__file__).with_name("competition.sqlite3")
+DB_PATH = Path(os.getenv("DATA_DIR", Path(__file__).parent)) / "competition.sqlite3"
 DATA = Path(__file__).resolve().parents[1] / "shared/data/competition"
 
 

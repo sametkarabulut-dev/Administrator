@@ -15,6 +15,42 @@ Bitlis’te yol kapanmalarının köylerin hastaneye erişimini nasıl etkiledi�
 
 **Uydu gözlemi yolun trafiğe kapandığını kanıtlamaz.** Gerçek coğrafya katmanları Modül 1 kayıtlarını değiştirmez.
 
+## Modül 3 · Karar ajanı
+
+Docker Desktop veya Docker Engine ve Compose açıkken proje kökünde çalıştırın.
+
+```sh
+docker compose up
+```
+
+[Ajanı açın](http://127.0.0.1:8010/#modul3). **Ambulans** örneğinde Taşlıyamaç saat 10.00 için başlangıç verisiyle Mutki, Y18 → Y17 ve 17 birim maliyet çıkar. **Gece** örneği erişim kesildiğinde hangi yolların geçilemediğini gösterir. **JSON yanıtını göster** ile ham yanıtı inceleyin. Kod değiştiyse `docker compose up --build` kullanın.
+
+| Servis | Kontrol | Görevi |
+| --- | --- | --- |
+| FastAPI çekirdek | [8010/health](http://127.0.0.1:8010/health) | SQLite, hava, risk, Dijkstra, arayüz |
+| Node.js ajan | [8011/health](http://127.0.0.1:8011/health) | Türkçe soru çözümleme, araç çağrısı ve açıklama |
+
+Doğrudan ajanı denemek için Bash örneği
+
+```sh
+curl http://127.0.0.1:8011/sor -H "Content-Type: application/json" -d '{"soru":"Saat 10:00 Taşlıyamaç için ambulans hangi hastaneye gider?"}'
+docker compose logs agent
+python tools/check_agent.py --all
+```
+
+Windows PowerShell örneği
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8011/sor -Method Post -ContentType application/json -Body '{"soru":"K06 saat 10 ambulans hangi hastaneye gider?"}'
+```
+
+- [Çözümleyici](frontend/src/decision.ts) kural tabanlıdır. Tek yer adı veya kodu, tam saat ve araç (ambulans/4x4 veya standart) bekler. Belirsiz girdiye 400 döner. Serbest sohbet modeli veya harici yapay zekâ anahtarı gerekmez.
+- Tarayıcı `POST /api/ajan` ile sorar. [Ajan](agent/server.mjs) çekirdeğin `GET /internal/plan` aracını `X-Service-Key` ile çağırır. Çekirdek her açılışta rastgele anahtar oluşturur veya `SERVICE_KEY` değerini alır. Ajan anahtarı salt okunur ortak birimden okur. Anahtarsız veya yanlış anahtarlı araç çağrısı 401 döner. İstek kimliğiyle her adım loglanır.
+- [Motor](backend/risk.py) yol durumlarını ve en düşük maliyeti hesaplar. Ajan sayıları değiştirmeden kullanır. Ulaşım yoksa çıkıştan erişilen bölgenin sınırındaki geçilemeyen yolları açıklar. Mevcut 23 düğümlü graf için bu açıklama en kötü O(V × E) sürer.
+- [Hava katmanı](backend/weather.py) 15 Ocak 2027 için 168 kaydı doğrular. Dosya kayıp veya bozuksa aynı saat için son sağlam veri kullanılır. Hem cevap hem `hava_verisi` alanı bunu belirtir. Hiç geçerli veri yoksa 503 döner. Compose içinde önbellek ve SQLite `records` biriminde kalır. `güncel` senaryo dosyasının okunabildiği anlamına gelir.
+- Kesinti deneyi için yalnızca test konteynerinde `docker compose exec core mv shared/data/competition/hava.json /tmp/hava.json` çalıştırıp aynı soruyu sorun. Ardından `docker compose exec core mv /tmp/hava.json shared/data/competition/hava.json` ile geri yükleyin. Bilgisayardaki JSON değişmez.
+- [Canlı demo](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/#modul3) aynı çözümleyiciyi ve tarayıcıdaki senaryo motorunu kullanır. Servisler, kimlik doğrulama, kalıcı önbellek ve loglar Docker kurulumunda incelenebilir.
+
 ## Modül 2 · Risk ve en yakın hastane
 
 [Canlı jüri demosu](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/#modul2) · [Yerel uygulama](http://127.0.0.1:8000/#modul2)
@@ -67,7 +103,7 @@ Diğer sistemlerde veya adımları tek tek denemek için proje kökünde çalı�
 ```sh
 npm --prefix frontend ci
 npm --prefix frontend run build
-uv run --project backend --locked python -m uvicorn backend.main:app --port 8000
+uv run --project backend --locked python -m backend.run
 ```
 
 İlk veri isteğinde [store.py](backend/store.py) iki JSON dosyasını tek işlemde `backend/competition.sqlite3` içine aktarır. Sonraki açılışlarda aynı veritabanını kullanır. Yeniden başlatmak geçmişi silmez. Bu dosya yereldir. İki ayrı bilgisayar aynı değişiklikleri görmek istiyorsa aynı API sunucusunu kullanmalıdır.
