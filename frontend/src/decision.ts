@@ -8,8 +8,24 @@ function normalize(value:string) {
   return value.toLocaleLowerCase('tr').replaceAll('ı','i').normalize('NFD').replace(/\p{M}/gu,'')
 }
 
+const units = ['sifir','bir','iki','uc','dort','bes','alti','yedi','sekiz','dokuz']
+const writtenHours = [...units,'on',...units.slice(1).map(u=>'on '+u),'yirmi',...units.slice(1,4).map(u=>'yirmi '+u)]
+const hourWords = new RegExp('\\b(saat|sabah|aksam|gece|ogleden sonra)(?: saat)? ('+
+  [...writtenHours].reverse().join('|')+")(?:['’]?(?:da|de|ta|te))?\\b",'g')
+
+function readHours(text:string) {
+  if (/\b(bucuk\w*|ceyrek\w*|kala|yirmi (?:dort|bes|alti|yedi|sekiz|dokuz)\w*)\b/.test(text))
+    throw new QuestionError('Yalnız tam saatler destekleniyor.')
+  return text.replace(/\s+/g,' ').replace(hourWords,(_,period,word)=>{
+    let h=writtenHours.indexOf(word)
+    if ((period==='aksam'||period==='ogleden sonra') && h>0 && h<12) h+=12
+    if (period==='gece' && h===12) h=0
+    return 'saat '+h+':00'
+  })
+}
+
 export function parseQuestion(question:string, places:Place[]) {
-  const text = normalize(question)
+  const text = readHours(normalize(question))
   const sources = places.filter(p => {
     const name = normalize(p.ad)
     const alias = p.id === 'M' ? 'bitlis(?: merkez)?|merkez' : name
