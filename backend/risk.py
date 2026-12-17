@@ -8,10 +8,10 @@ from fastapi import APIRouter, HTTPException
 from .road import road_status
 from .s1 import read
 from .store import snapshot
+from .weather import WEATHER, latest
 
 router = APIRouter(prefix="/api")
 Vehicle = Literal["standart", "4x4"]
-WEATHER = {(w["ilce"], w["zaman"][11:]): w for w in read("hava.json")}
 STORM = read("S1_kapatma_listesi.json")
 NOTICE = STORM["kaynak"] + " · " + STORM["yayin_zamani"]
 
@@ -24,7 +24,7 @@ def hour(value):
 
 @router.get("/hava")
 def weather(ilce: str, saat: str):
-    record = WEATHER.get((ilce, hour(saat)))
+    record = latest()[0].get((ilce, hour(saat)))
     if not record:
         raise HTTPException(404, "Hava bölgesi bulunamadı")
     return record
@@ -44,19 +44,21 @@ def risk(road, w):
             "puanlar": points, "hava": w}
 
 
-def hourly(data, time, s1=False):
+def hourly(data, time, s1=False, records=None):
+    if records is None:
+        records, _ = latest()
     # Geçmiş en yeniden başlar. Sonraki yetkili kayıtlarını geri alma.
-    latest = {}
+    changes = {}
     for change in data["history"]:
-        latest.setdefault(change["road_id"], change)
+        changes.setdefault(change["road_id"], change)
     roads = []
     for road in data["roads"]:
-        last = latest.get(road["id"])
+        last = changes.get(road["id"])
         if last and last["actor"] == "AKOM" and last["reason"] == NOTICE and not s1:
             road = {**road, "durum": last["previous"]}
         if s1 and road["id"] in STORM["kapatilan_yollar"]:
             road = {**road, "durum": "kapali"}
-        roads.append(risk(road, WEATHER[road["hava_bolgesi"], time]))
+        roads.append(risk(road, records[road["hava_bolgesi"], time]))
     return roads
 
 
@@ -110,6 +112,8 @@ def route(kaynak: str, arac: Vehicle, saat: str, s1: bool = False):
 @router.get("/modul2")
 def dashboard(kaynak: str, arac: Vehicle, saat: str, s1: bool = False):
     data = snapshot()
-    roads = hourly(data, hour(saat), s1)
+    records, status = latest()
+    roads = hourly(data, hour(saat), s1, records)
     places = data["settlements"]
-    return {"settlements": places, "roads": roads, "route": nearest(places, roads, kaynak, arac)}
+    return {"settlements": places, "roads": roads, "route": nearest(places, roads, kaynak, arac),
+            "hava_verisi": status}
