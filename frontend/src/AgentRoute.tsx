@@ -1,20 +1,17 @@
 import {useEffect, useMemo, useRef, useState} from 'react'
 import {LngLatBounds, type Map} from 'maplibre-gl'
-import geometry from './cityPaths.json'
+import {beginFlight,focusClosure,nodes,paths} from './closureCamera'
 import type {Answer} from './decision'
 import type {Dashboard} from './routing'
 import type {XY} from './province'
 
-const nodes = geometry.nodes as unknown as Record<string,XY>
-const paths = geometry.paths as unknown as Record<string,XY[]>
-
 function legs(data:Dashboard, result:Answer) {
   let current = result.kaynak
-  return (result.hedef ? result.rota : result.engeller).map(id=>{
+  return [...result.rota,...result.engeller].map(id=>{
     const road=data.roads.find(r=>r.id===id)!
     const from = road.bitis===current ? road.bitis : road.baslangic
     const to = from===road.baslangic ? road.bitis : road.baslangic
-    if(result.hedef) current=to
+    if(result.rota.includes(id)) current=to
     const points=paths[from+'-'+to] ?? []
     const start=nodes[from], end=nodes[to]
     const links = points.length ? [[start,points[0]],[points.at(-1)!,end]] : [[start,end]]
@@ -39,7 +36,7 @@ export function AgentRoute({map,data,result}: {map:Map,data:Dashboard,result:Ans
     stop()
     map.stop()
     setFocus('travel')
-    const path=lines.flatMap(l=>[l.start,...l.points,l.end])
+    const path=lines.filter(l=>result.rota.includes(l.id)).flatMap(l=>[l.start,...l.points,l.end])
     const cumulative=[0]
     for (let i=1;i<path.length;i++) {
       const dx=(path[i][0]-path[i-1][0])*87000
@@ -69,10 +66,15 @@ export function AgentRoute({map,data,result}: {map:Map,data:Dashboard,result:Ans
     }
     animation.current=requestAnimationFrame(frame)
   }
-  function view(id:string) {
+  function view(id:string,whole=false) {
     stop()
     setFocus(id)
     map.stop()
+    const selected=lines.find(l=>l.id===id)
+    if(!whole && selected?.road.durum==='kapali' && selected.points.length>1) {
+      focusClosure(map,selected.points)
+      return
+    }
     const wide=map.getCanvas().clientWidth>850
     const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:850
     if ((id==='hospital' || !lines.length) && target) {
@@ -85,6 +87,7 @@ export function AgentRoute({map,data,result}: {map:Map,data:Dashboard,result:Ans
       for (const p of [line.start,...line.points,line.end]) box.extend(p)
     }
     if (!id) box.extend(source)
+    beginFlight(map)
     map.fitBounds(box,{padding:{left:wide?490:79,right:wide?152:80,top:wide?150:72,bottom:wide?176:142},
       pitch:40,bearing:0,duration,maxZoom:16.5})
   }
@@ -93,10 +96,11 @@ export function AgentRoute({map,data,result}: {map:Map,data:Dashboard,result:Ans
     map.on('move',draw)
     map.on('resize',draw)
     map.on('idle',draw)
-    view('')
+    view(!target ? lines.find(l=>l.road.durum==='kapali')?.id ?? '' : '')
     map.on('dragstart',stop)
     return ()=>{
       cancelAnimationFrame(animation.current)
+      map.stop()
       map.off('dragstart',stop)
       map.off('move',draw);map.off('resize',draw);map.off('idle',draw)
     }
@@ -117,7 +121,7 @@ export function AgentRoute({map,data,result}: {map:Map,data:Dashboard,result:Ans
             {points.length>0 && <>
               <polyline points={line} stroke="#081f33" strokeWidth="13"/>
               <polyline points={line} stroke={color} strokeWidth="9"/>
-              <polyline className={target?'moving':''} points={line} stroke="white" strokeWidth="2" strokeDasharray="6 15"/>
+              <polyline className={result.rota.includes(id)?'moving':''} points={line} stroke="white" strokeWidth="2" strokeDasharray="6 15"/>
             </>}
           </g>
         })}
@@ -132,8 +136,9 @@ export function AgentRoute({map,data,result}: {map:Map,data:Dashboard,result:Ans
     <div className="agent-key">
       <b>{target ? result.rota.join(' → ') || 'Hastanedesiniz' : 'Hastaneye geçiş yok'} · {result.saat}</b>
       <div>
-        {target && lines.length>0 && <button className="follow" onClick={position?stop:follow}>{position?'Durdur':'Rotayı izle'}</button>}
+        {result.rota.length>0 && <button className="follow" onClick={position?stop:follow}>{position?'Durdur':'Rotayı izle'}</button>}
         <button onClick={()=>view('')}>Tümünü gör</button>
+        {lines.some(l=>l.id===focus && l.road.durum==='kapali') && <button onClick={()=>view(focus,true)}>Yolun tamamı</button>}
         {lines.map(l=><button key={l.id} aria-pressed={focus===l.id} onClick={()=>view(l.id)}>{l.id}</button>)}
         {target && <button onClick={()=>view('hospital')}>Hastaneye yaklaş</button>}
       </div>

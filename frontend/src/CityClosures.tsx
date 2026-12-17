@@ -3,6 +3,7 @@ import { LngLatBounds, type Map } from 'maplibre-gl'
 import { Ban } from 'lucide-react'
 import { loadRoute, type Dashboard } from './routing'
 import type { XY } from './province'
+import {beginFlight,focusClosure,paths} from './closureCamera'
 
 const hours = Array.from({length: 24}, (_, i) => String(i).padStart(2, '0') + ':00')
 export type Segment = {id: string, points: XY[], names: string[]}
@@ -14,14 +15,19 @@ function segments(data: Dashboard) {
   })
 }
 
-function fit(map: Map, lines: Segment[]) {
+function fit(map: Map, lines: Segment[], selected=false) {
   if (!lines.length) return
+  if (selected && lines[0].points.length>2) {
+    focusClosure(map,lines[0].points)
+    return
+  }
   const box = new LngLatBounds()
   for (const line of lines) for (const point of line.points) box.extend(point)
   const wide = map.getCanvas().clientWidth > 850
   const panel = wide && !map.getContainer().closest('.collapsed')
+  beginFlight(map)
   map.fitBounds(box, { padding: { left: panel ? 457 : 70, top: wide ? 130 : 65,
-    bottom: wide ? 142 : 165, right: wide ? 130 : 85 }, pitch: 0, bearing: 0, duration: 650, maxZoom: 15 })
+    bottom: wide ? 142 : 165, right: wide ? 130 : 85 }, pitch: 42, bearing: 0, duration: 1100, maxZoom: 15 })
   if (!wide) window.scrollTo(0, 0)
 }
 
@@ -87,26 +93,27 @@ export function useClosures(map: Map | undefined, open: boolean, toggle: (open:b
   }, [hour])
   const closed = data ? segments(data) : []
   const active = closed.find(r => r.id === selected)
+  const path = active && paths[active.road.baslangic+'-'+active.road.bitis]
+  const focused = active && path?.length ? {...active,points:path} : active
 
   useEffect(() => {
     if (!open) setSelected('')
     if (!open || !map || !data) return
-    const all = segments(data)
-    const choice = all.find(r => r.id === selected)
-    fit(map,choice ? [choice] : all)
-    if (!choice && selected) setSelected('')
+    if (!active && selected) {setSelected('');return}
+    fit(map,focused ? [focused] : closed,Boolean(focused))
   }, [map, open, data, selected])
 
   function pick(id:string) {
-    if (id === selected && map) fit(map,active ? [active] : closed)
+    if (id === selected && map) fit(map,focused ? [focused] : closed,Boolean(focused))
     setSelected(id)
   }
 
   const overlay = open && map && data && <>
-    <ClosureLines map={map} lines={active ? [active] : closed} selected={selected} pick={pick}/>
+    <ClosureLines map={map} lines={focused ? [focused] : closed} selected={selected} pick={pick}/>
     <div className="closure-key" aria-live="polite">
       <b>{active ? active.id+' · '+active.names.join(' – ') : closed.length+' kapalı yol'}</b>
-      <small>{hour} · Şematik bağlantı{active && ' · '+active.road.uzunluk_km+' km'}</small>
+      <small>{hour} · {path?.length?'Temsili 3D güzergâh':'Şematik bağlantı'}{active && ' · '+active.road.uzunluk_km+' km'}</small>
+      {focused && <button onClick={()=>fit(map,[focused])}>Yolun tamamı</button>}
       {active && <button onClick={() => pick('')}>Tümünü göster</button>}
     </div>
   </>
@@ -121,7 +128,7 @@ export function useClosures(map: Map | undefined, open: boolean, toggle: (open:b
           {hours.map(h => <option key={h}>{h}</option>)}
         </select>
       </div>
-      <p>İki ucu görmek için kırmızı çizgiyi veya listeden bir yol seçin.</p>
+      <p>Yaklaşmak için haritada veya listede bir yol seçin.</p>
       <button className="reset-lines" disabled={!data} onClick={() => pick('')}>{error ? 'Yollar yüklenemedi' : data ? 'Tüm kapalı yollar (' + closed.length + ')' : 'Hesaplanıyor…'}</button>
       <div className="closed-list">{closed.map(({id,names,road}) =>
         <button key={id} aria-pressed={selected === id} onClick={() => pick(id)}>
