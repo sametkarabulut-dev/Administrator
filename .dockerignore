@@ -1,0 +1,11 @@
+**
+!backend/*.py
+!backend/pyproject.toml
+!backend/uv.lock
+!agent/*.mjs
+!frontend/package*.json
+!frontend/index.html
+!frontend/*.ts
+!frontend/tsconfig.json
+!frontend/src/**
+!shared/data/**

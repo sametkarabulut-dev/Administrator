@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Building2, MapPin, Menu, Satellite, ShieldPlus, Snowflake, Route, Waypoints, X } from 'lucide-react'
+import { Building2, MapPin, Menu, MessageCircleQuestion, Satellite, ShieldPlus, Snowflake, Route, Waypoints, X } from 'lucide-react'
 import { DistrictDemo } from './DistrictDemo'
 import { SnowPanel } from './SnowPanel'
 import '@fontsource-variable/inter'
@@ -9,6 +9,7 @@ import './style.css'
 import './snow.css'
 
 const RoutePanel = lazy(() => import('./RoutePanel'))
+const AgentPanel = lazy(() => import('./AgentPanel'))
 const CityMap = lazy(() => import('./CityMap'))
 const SatelliteRoads = lazy(() => import('./SatelliteRoads'))
 const SnowModel = lazy(() => import('./SnowModel'))
@@ -16,7 +17,7 @@ const MonthlySnow = lazy(() => import('./MonthlySnow'))
 
 function page() {
   const id = location.hash.slice(1)
-  return ['modul2', 'modul1', 'ilce', 'uydu', 'aylar', 'model', 'sehir'].includes(id.split('/')[0]) ? id : 'sehir'
+  return ['modul3', 'modul2', 'modul1', 'ilce', 'uydu', 'aylar', 'model', 'sehir'].includes(id.split('/')[0]) ? id : 'sehir'
 }
 
 function App() {
@@ -37,7 +38,7 @@ function App() {
   return <div className={hidden ? 'workspace collapsed' : 'workspace'}>
     <header>
       <ShieldPlus size={31} color="#65caff" />
-      <strong>Kış Kalkanı</strong><span>{screen === 'modul1' ? 'Modül 1' : screen === 'modul2' ? 'Modül 2' : screen === 'ilce' ? 'Senaryo' : archive ? 'Arşiv' : 'Bitlis'}</span>
+      <strong>Kış Kalkanı</strong><span>{screen === 'modul3' ? 'Modül 3' : screen === 'modul1' ? 'Modül 1' : screen === 'modul2' ? 'Modül 2' : screen === 'ilce' ? 'Senaryo' : archive ? 'Arşiv' : 'Bitlis'}</span>
       <button aria-label={hidden ? 'Paneli aç' : 'Paneli kapat'} onClick={() => setHidden(!hidden)}>
         {hidden ? <Menu size={19}/> : <X size={18}/>}
       </button>
@@ -49,6 +50,7 @@ function App() {
       <button aria-pressed={screen === 'ilce'} onClick={() => location.hash = 'ilce'}><Waypoints size={17}/>İlçeler</button>
       <button aria-pressed={screen === 'modul1'} onClick={() => location.hash = 'modul1'}><Snowflake size={17}/>Yollar</button>
       <button aria-pressed={screen === 'modul2'} onClick={() => location.hash = 'modul2'}><Route size={17}/>Rota</button>
+      <button aria-pressed={screen === 'modul3'} onClick={() => location.hash = 'modul3'}><MessageCircleQuestion size={17}/>Ajan</button>
     </nav>
     <Suspense fallback={<p>Harita yükleniyor…</p>}>
       {screen === 'sehir' && <CityMap/>}
@@ -58,6 +60,7 @@ function App() {
       {screen === 'ilce' && <DistrictDemo/>}
       {screen === 'modul1' && <SnowPanel key={path} example={example}/>}
       {screen === 'modul2' && <RoutePanel key={path} example={example}/>}
+      {screen === 'modul3' && <AgentPanel/>}
     </Suspense>
   </div>
 }
