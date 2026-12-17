@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Body, HTTPException
 
 from . import store
+from .imla import validate_change
 
 router = APIRouter(prefix="/api")
 
@@ -34,14 +35,11 @@ def road_detail(road_id: str):
 def update_road(road_id: str, body: dict = Body(default_factory=dict, examples=[
     {"status": "kapali", "actor": "Ekip", "reason": "Yoğun kar"}
 ])):
-    status = body.get("status")
-    actor = body.get("actor")
-    reason = body.get("reason")
-    if status not in ("acik", "riskli", "kapali"):
-        raise HTTPException(400, "Durum acik, riskli veya kapali olmalı")
-    if not all(isinstance(value, str) and value.strip() for value in (actor, reason)):
-        raise HTTPException(400, "İşlemi yapan kişi ve gerekçe zorunlu")
     try:
-        return store.change_status(road_id, status, actor.strip(), reason.strip())
+        status, actor, reason = validate_change(body)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    try:
+        return store.change_status(road_id, status, actor, reason)
     except KeyError:
         raise HTTPException(404, "Yol bulunamadı")
