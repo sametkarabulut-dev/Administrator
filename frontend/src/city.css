@@ -121,3 +121,15 @@
  .end-label { font-size:11px; padding:4px 6px }
  .city:has(.closure-key) .tools button:nth-child(-n+2) { display:none }
 }
+.street-result select { width:100%; padding:10px; font-size:14px }
+.street-result small { display:block; color:var(--muted); font-size:12px }
+.street-result .metrics { margin:8px 0; font-size:13px }
+.street-result .metrics div:first-child b { color:#ff8391 }
+.street-result .route-compare { margin:10px 0; background:#65caff12; padding:4px 12px 12px; border-radius:10px; font-size:14px }
+.route-compare small { margin-top:9px }
+.route-compare strong { display:block; margin-top:10px; color:var(--accent) }
+.street-result details { margin-top:10px }
+.street-result a { color:var(--accent) }
+.city .closure-key { max-width:min(330px,calc(100% - 30px)) }
+.street-result .detour { width:100%; margin:0 0 10px; color:var(--accent); border:1px solid var(--line); font-size:13px }
+.street-result .detour[aria-pressed=true] { background:#14659c; color:white }

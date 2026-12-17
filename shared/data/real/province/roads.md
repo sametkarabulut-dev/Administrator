@@ -26,3 +26,15 @@ uv run --no-project --with osmium==4.4.0 --with shapely==2.2.0 python /proje/sha
 ```
 
 İlk tarama sınırları, ikinci tarama yol ve yer kayıtlarını çıkarır. Sabit ilçe sayısı ve sınır geometrisi için tarama maliyeti kaynak kayıt ve düğüm sayısıyla doğrusal artar. Sınırı geçen yolların kesişim maliyeti çizginin ve sınırın ayrıntısına bağlıdır.
+
+## Sokak kapanışı ve nüfus tahmini
+
+[Meta / Facebook ve Columbia Üniversitesi, HRSL Türkiye 2020](https://data.humdata.org/dataset/turkey-high-resolution-population-density-maps-demographic-estimates) · [CC BY](https://creativecommons.org/licenses/by/4.0/). [Özgün GeoTIFF arşivi](https://data.humdata.org/dataset/dd6ae158-e35b-45e2-8eb8-dca248b8c3d6/resource/9a0963d3-60ad-40e7-83d0-d15d9f492fb4/download/population_turkey_2020_tif.zip) Bitlis sınırında kesildi. Pozitif değerli 77.284 hücrenin boylamı, enlemi ve tahmini kişi sayısı altı ondalığa yuvarlanarak `population2020.json` dosyasına yazıldı. Yaklaşık 286.116 kişilik bu toplam idari nüfus sayımı değildir.
+
+```sh
+uv run --no-project --with rasterio python shared/data/real/province/prepare_population.py population_turkey_2020_tif.zip
+```
+
+Her hücre merkezi bir kez, 250 metre içindeki en yakın yol düğümüne atanır. Yerleşim etiketleri ve hastane yerleşkeleri için eşik 500 metredir. Bunlar model varsayımlarıdır. Bağlantı mesafeleri araç rotasına eklenmez. Başlangıçta bir hastaneye erişen hücreler yaklaşık 258.732 kişiyi temsil eder. Geri kalan nüfus için çıkarım yapılmaz. Yeni bağlantı kaybı ve yolu uzayan nüfus ayrı toplanır. Hesap sonunda yuvarlanır.
+
+Yerleşim adı, o yerin tek bir noktasını temsil eder. Bir merkezin etiketine rota bulunamaması tüm merkezin yalıtıldığı anlamına gelmez. Kapalı kesimin iç düğümlerinden yürüyerek başka bir sokağa geçiş, özel erişim, dönüş yasakları ve il dışındaki bağlantılar modellenmez. 2020 nüfus tahmini ve 2026 yol kesiti farklı tarihlere aittir. Bu analiz güncel saha verisi değildir.

@@ -6,7 +6,7 @@ import type { Segment } from './CityClosures'
 export function nearbyStreets(map: Map, data: CityData): Segment[] {
   const center = map.getCenter()
   const candidates = data.roads(map.getBounds()).flatMap(road => {
-    if (road.properties.covered) return []
+    if (road.properties.covered || road.properties.highway === 'track') return []
     const coords = road.geometry.coordinates
     let distance = Infinity, index = 0
     coords.forEach(([lng,lat],i) => {
