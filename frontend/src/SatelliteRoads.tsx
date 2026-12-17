@@ -3,7 +3,7 @@ import { Crosshair, Eye, EyeOff, Minus, Plus, Satellite, X } from 'lucide-react'
 import { LngLatBounds, Map as MapLibre, type FilterSpecification, type StyleSpecification } from 'maplibre-gl'
 import meta from '../../shared/data/real/imagery/metadata.json'
 import clear from '../../shared/data/real/imagery/clear.jpg'
-import { addSignal, attribution, coordinates, roadName, roadUrl, useRoadInspection, WinterKey, winterScene, type Segment } from './WinterLayer'
+import { addSignal, signalColor, attribution, coordinates, roadName, roadUrl, useRoadInspection, WinterKey, winterScene, type Segment } from './WinterLayer'
 import './satellite.css'
 
 type Part = {
@@ -15,16 +15,23 @@ type Road = {
   name: string, filter: FilterSpecification, bounds: LngLatBounds, covered: boolean
   snow: number, other: number, unknown: number
 }
+const photo = { 'raster-resampling': 'nearest', 'raster-contrast': .12 } as const
 const style: StyleSpecification = {
   version: 8,
   sources: {
     clear: { type: 'image', url: clear, coordinates },
     snow: winterScene,
+    detail: {
+      type: 'raster', tileSize: 256, maxzoom: 18,
+      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+      attribution: 'Esri, Vantor, Earthstar Geographics, GIS User Community',
+    },
   },
   layers: [
     { id: 'base', type: 'background', paint: { 'background-color': '#23303b' } },
-    { id: 'clear', type: 'raster', source: 'clear' },
-    { id: 'snow', type: 'raster', source: 'snow', paint: { 'raster-opacity-transition': { duration: 200 } } },
+    { id: 'clear', type: 'raster', source: 'clear', paint: photo },
+    { id: 'snow', type: 'raster', source: 'snow', paint: { ...photo, 'raster-opacity-transition': { duration: 0 } } },
+    { id: 'detail', type: 'raster', source: 'detail', layout: { visibility: 'none' } },
   ],
 }
 
@@ -53,7 +60,7 @@ function frame(map: MapLibre, road?: Road) {
   const bounds = road?.bounds ?? new LngLatBounds(coordinates[3], coordinates[1])
   map.fitBounds(bounds, {
     padding: { left: wide ? 418 : 22, right: wide ? 80 : 38, top: wide ? 105 : 62, bottom: 90 },
-    maxZoom: 15, duration: road ? 650 : 0,
+    maxZoom: map.getMaxZoom(), duration: road ? 650 : 0,
   })
 }
 
@@ -63,7 +70,8 @@ function setupRoads(view: MapLibre, features: Part[]) {
     attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap katkıcıları</a>',
   })
   view.addLayer({ id: 'selected', type: 'line', source: 'roads', filter: ['==', ['get', 'road'], -1],
-    paint: { 'line-width': 10, 'line-color': '#fff181' } })
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-width': ['interpolate',['linear'],['zoom'],11,6,18,16], 'line-color': '#fff181' } })
   addSignal(view)
 }
 
@@ -75,6 +83,8 @@ export default function SatelliteRoads({ tabs }: { tabs: ReactNode }) {
   const selected = roads.find(road => road.name === selectedName)
   const [query, setQuery] = useState('')
   const [after, setAfter] = useState(true)
+  const [detail, setDetail] = useState(false)
+  const [solo, setSolo] = useState(false)
   const [lines, setLines] = useState(true)
   const [warning, setWarning] = useState('')
   const scene = after ? meta.snow : meta.clear
@@ -84,7 +94,7 @@ export default function SatelliteRoads({ tabs }: { tabs: ReactNode }) {
     let view: MapLibre
     try {
       view = new MapLibre({
-        container: canvas.current!, attributionControl: { compact: true, customAttribution: attribution }, style, maxZoom: 16,
+        container: canvas.current!, attributionControl: { compact: true, customAttribution: attribution }, style, maxZoom: 14,
         maxBounds: [coordinates[3], coordinates[1]], dragRotate: false, maxPitch: 0,
       })
     } catch {
@@ -92,7 +102,12 @@ export default function SatelliteRoads({ tabs }: { tabs: ReactNode }) {
       return
     }
     frame(view)
-    view.on('error', () => setWarning('Uydu katmanı yüklenemedi.'))
+    view.on('error', event => {
+      if ('sourceId' in event && event.sourceId === 'detail') {
+        setDetail(false)
+        setWarning('Ayrıntılı altlık yüklenemedi. Yerel görüntüye dönüldü.')
+      } else setWarning('Uydu katmanı yüklenemedi.')
+    })
     view.once('style.load', async () => {
       try {
         const response = await fetch(roadUrl, { signal: request.signal })
@@ -114,20 +129,25 @@ export default function SatelliteRoads({ tabs }: { tabs: ReactNode }) {
 
   useEffect(() => {
     if (!map) return
+    map.setMaxZoom(detail ? 18 : 14)
+    map.setLayoutProperty('detail', 'visibility', detail ? 'visible' : 'none')
     map.setPaintProperty('snow', 'raster-opacity', after ? 1 : 0)
     for (const layer of ['edge', 'signal', 'selected']) {
-      map.setLayoutProperty(layer, 'visibility', after && lines ? 'visible' : 'none')
+      map.setLayoutProperty(layer, 'visibility', lines ? 'visible' : 'none')
+      if (layer !== 'selected') map.setFilter(layer, solo && selected ? selected.filter : null)
     }
+    map.setPaintProperty('signal', 'line-color', after ? signalColor : '#ffffff')
     map.setFilter('selected', selected?.filter ?? ['==', ['get','road'], -1])
-  }, [map, after, lines, selected])
+  }, [map, after, lines, selected, detail, solo])
 
-  useRoadInspection(map, after && lines, setSelectedName)
+  useRoadInspection(map, lines, setSelectedName, after)
   const filtered = roads.filter(road => query ? road.name.toLocaleLowerCase('tr-TR').includes(query.toLocaleLowerCase('tr-TR'))
     : !road.name.startsWith('Kesim '))
   function focus(road?: Road) {
     setSelectedName(road?.name)
     if (map) frame(map, road)
-    if (road) { setAfter(true); setLines(true) }
+    if (road) setLines(true)
+    else setSolo(false)
   }
 
   return <main className="satellite">
@@ -139,19 +159,20 @@ export default function SatelliteRoads({ tabs }: { tabs: ReactNode }) {
         <button title="Yakınlaştır" onClick={() => map?.zoomIn()}><Plus size={18}/></button>
         <button title="Uzaklaştır" onClick={() => map?.zoomOut()}><Minus size={18}/></button>
       </div>
-      <WinterKey after={after} roads={lines}/>
+      <WinterKey after={after} roads={lines} detail={detail}/>
       <div className="dates">
-        <button aria-pressed={!after} onClick={() => setAfter(false)}>10 Eki 2026</button>
-        <button aria-pressed={after} onClick={() => setAfter(true)}>9 Kas 2026</button>
-        <button title={lines ? 'Yolları gizle' : 'Yolları göster'} disabled={!after} onClick={() => setLines(!lines)}>
-          {after && lines ? <Eye size={17}/> : <EyeOff size={17}/>}Yollar
+        <button aria-pressed={!after && !detail} onClick={() => { setAfter(false); setDetail(false) }}>10 Eki 2026</button>
+        <button aria-pressed={after && !detail} onClick={() => { setAfter(true); setDetail(false) }}>9 Kas 2026</button>
+        <button aria-pressed={detail} onClick={() => { setDetail(true); setAfter(true); setWarning(''); setLines(true) }}>Yol detayı</button>
+        <button title={lines ? 'Yolları gizle' : 'Yolları göster'} aria-pressed={lines} onClick={() => setLines(!lines)}>
+          {lines ? <Eye size={17}/> : <EyeOff size={17}/>}Yollar
         </button>
       </div>
     </section>
     <aside>
       {tabs}
-      <div className="heading"><h1><Satellite size={18}/> Bitlis merkez ve Rahva</h1><small>10 m</small></div>
-      <p>Alt çubuktan çekim tarihini değiştir. Yol renkleri 9 Kasım’daki 20 metrelik pikselleri gösterir. Dar bir yolun açık veya kapalı olduğu buradan belirlenemez.</p>
+      <div className="heading"><h1><Satellite size={18}/> Bitlis merkez ve Rahva</h1><small>{detail ? 'Esri' : '10 m'}</small></div>
+      <p>{detail ? 'Esri altlığının tarihi bilinmiyor. Yalnızca çizgi renkleri 9 Kasım kar gözlemine aittir.' : 'Uydu fotoğrafı 10 m, kar sınıfı 20 m çözünürlükte. Yakın plan için Yol detayı’nı seç.'} Kar örtüsü yolun kapandığını göstermez.</p>
       <div className="scene-result">
         <div className="heading"><b>{after ? '9 Kasım' : '10 Ekim'} 2026 · Kar ve buz</b><strong>%{scene.snowPct.toLocaleString('tr-TR',{maximumFractionDigits:1})}</strong></div>
         <small>Görüntü alanının oranı · <a href={scene.source} target="_blank" rel="noreferrer">Sahne kaydı ↗</a></small>
@@ -166,6 +187,10 @@ export default function SatelliteRoads({ tabs }: { tabs: ReactNode }) {
         <div className="heading"><b>{selected.name}</b><button title="Seçimi kaldır" onClick={() => setSelectedName(undefined)}><X size={16}/></button></div>
         <small>Kar veya buz · {km(selected.snow)} / {km(total(selected))}</small>
         <small>Diğer · {km(selected.other)} · Belirsiz · {km(selected.unknown)}</small>
+        <div className="inspect-buttons">
+          <button aria-pressed={solo} onClick={() => { setLines(true); setSolo(!solo) }}>{solo ? 'Tüm yollar' : 'Yalnız bu yol'}</button>
+          <button onClick={() => focus(selected)}>Yola odaklan</button>
+        </div>
         {selected.covered && <small>Tünel veya örtülü geçitler belirsiz sayıldı.</small>}
       </article>}
       <input type="search" placeholder="Yol adı veya kesim numarası" aria-label="Uydu görüntüsünde yol ara"

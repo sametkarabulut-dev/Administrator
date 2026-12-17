@@ -1,5 +1,12 @@
 # Kış Kalkanı için ortak çalışma kuralı
 
+## Süreli sürpriz görev gelince
+
+- Kullanıcı görev metnini veya dosyasını gönderdiğinde ana işi hemen duraklat. Süreyi, istenen alanları, istisnaları ve kullanılacak veri sürümünü oku. Aşağıdaki rehber kontrolünü başlat, ağ yanıtını beklerken yerel dosyalarla hesapla.
+- Öncelik **forma girilecek cevap**. Sonuç doğrulanır doğrulanmaz kullanıcıya görevdeki sırayla işaretlenecek kodları, isimleri ve kutulara yazılacak değerleri ver. Test paketini, belge güncellemesini, commit ve push işlemlerini beklet. Görev ayrıca sisteme aktarma istiyorsa cevabı verdikten hemen sonra tamamla. Kullanıcı adına teslim için açık yetki gerekir.
+- S1 biçimi için proje kökünden `backend\.venv\Scripts\python.exe -X utf8 -m backend.hizli "DOSYA_YOLU"` çalıştır. Yol kodları metinde verilmişse `-m backend.hizli --kapat Y08 Y11` kullan. Birden çok dosya verildiğinde kapanışlar birleşir. Yalnız görev açıkça isterse eski duyuruları kat. Bu araç özgün JSON’larla çalışır, SQLite’a yazmaz. Canlı kayıt, farklı şema veya başka kural isteniyorsa soruya özel hesap yap.
+- Gerekli bir dosya eksikse verilen yolu ve aynı adlı dosyayı Masaüstü ile İndirilenler’de kontrol et. Belirsizlik sonucu etkiliyorsa sadece eksik bilgiyi sor. Sayı uydurma. Cihazsız kâğıt kontrollerinde yarışma kuralına uy.
+
 ## Her yeni görevin başında
 
 Aynı oturumdaki yeni görevlerde de bu kontrolü yap. Önceki konuşmadaki özete veya sürüm numarasına güvenme.

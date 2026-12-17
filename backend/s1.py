@@ -13,9 +13,14 @@ def read(name):
 
 def storm(apply=False):
     notice = read("S1_kapatma_listesi.json")
-    places = read("yerlesimler.json")
-    roads = read("yollar.json")
     closures = notice["kapatilan_yollar"]
+    result = impact(read("yerlesimler.json"), read("yollar.json"), closures)
+    if apply:
+        change_statuses(closures, "kapali", "AKOM", notice["kaynak"] + " · " + notice["yayin_zamani"])
+    return result
+
+
+def impact(places, roads, closures):
     unknown = set(closures) - {road["id"] for road in roads}
     if unknown:
         raise ValueError(f"Bilinmeyen yol: {sorted(unknown)}")
@@ -28,8 +33,6 @@ def storm(apply=False):
     isolated = set(unreachable(points, edges, closed, hospitals))
     lost = [v for v in villages if v["id"] in isolated]
 
-    if apply:
-        change_statuses(closures, "kapali", "AKOM", notice["kaynak"] + " · " + notice["yayin_zamani"])
     return lost, sum(v["nufus"] for v in lost)
 
 

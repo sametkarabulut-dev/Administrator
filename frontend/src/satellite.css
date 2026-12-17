@@ -18,3 +18,8 @@
   .satellite .dates button { padding: 8px; font-size: 12px }
   .satellite .legend { top: 8px }
 }
+.inspect-buttons { display: flex; color: var(--accent); gap: 6px; margin-top: 6px }
+.inspect-buttons button { border: 1px solid var(--line); font-size: 12px }
+@media (max-width: 560px) {
+  .satellite .dates button { padding: 7px 4px; font-size: 11px; gap: 3px }
+}
