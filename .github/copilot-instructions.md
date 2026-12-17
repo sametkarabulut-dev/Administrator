@@ -1,0 +1,1 @@
+Her yeni görevde önce kökteki [AGENTS.md](../AGENTS.md) adımlarını uygula. [Kış Kalkanı rehberinin](../Yunus_Aykut/KIS_KALKANI_AGENT_CONTEXT.md) güncel main sürümünü kontrol edip göreve ilişkin bölümleri kullan. Erişim yoksa yerel kopyayı kullan ve güncelliğini doğrulayamadığını belirt.
