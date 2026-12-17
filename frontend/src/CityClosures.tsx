@@ -1,22 +1,76 @@
 import { useEffect, useState } from 'react'
-import { Marker, LngLatBounds, type Map } from 'maplibre-gl'
+import { LngLatBounds, type Map } from 'maplibre-gl'
 import { Ban } from 'lucide-react'
 import { loadRoute, type Dashboard } from './routing'
-import type { Place } from './snow'
+import type { XY } from './province'
 
 const hours = Array.from({length: 24}, (_, i) => String(i).padStart(2, '0') + ':00')
+export type Segment = {id: string, points: XY[], names: string[]}
 
-function fit(map: Map, points: Place[]) {
-  const box = new LngLatBounds()
-  for (const point of points) box.extend([point.lon, point.lat])
-  map.fitBounds(box, { padding: { left: map.getCanvas().clientWidth > 850 ? 400 : 28,
-    top: 90, bottom: 70, right: 76 }, pitch: 0, bearing: 0, duration: 650, maxZoom: 13 })
-  if (window.innerWidth <= 850) window.scrollTo(0, 0)
+function segments(data: Dashboard) {
+  return data.roads.filter(r => r.durum === 'kapali').map(road => {
+    const pair = [road.baslangic, road.bitis].map(id => data.settlements.find(p => p.id === id)!)
+    return {id: road.id, points: pair.map(p => [p.lon,p.lat] as XY), names: pair.map(p => p.ad), road}
+  })
 }
 
-export function CityClosures({map, open, toggle}: {
-  map?: Map, open: boolean, toggle: (open: boolean) => void
+function fit(map: Map, lines: Segment[]) {
+  if (!lines.length) return
+  const box = new LngLatBounds()
+  for (const line of lines) for (const point of line.points) box.extend(point)
+  const wide = map.getCanvas().clientWidth > 850
+  const panel = wide && !map.getContainer().closest('.collapsed')
+  map.fitBounds(box, { padding: { left: panel ? 457 : 70, top: wide ? 130 : 65,
+    bottom: wide ? 142 : 165, right: wide ? 130 : 85 }, pitch: 0, bearing: 0, duration: 650, maxZoom: 15 })
+  if (!wide) window.scrollTo(0, 0)
+}
+
+// Overlay above the 3D surface. All coordinates follow the map camera, including tilt.
+export function ClosureLines({map, lines, selected, pick}: {
+  map: Map, lines: Segment[], selected: string, pick?: (id: string) => void
 }) {
+  const [, update] = useState(0)
+  useEffect(() => {
+    const redraw = () => update(n => n+1)
+    map.on('move',redraw)
+    map.on('resize',redraw)
+    map.on('idle',redraw)
+    return () => {
+      map.off('move',redraw)
+      map.off('resize',redraw)
+      map.off('idle',redraw)
+    }
+  }, [map])
+  const labels: XY[] = []
+  return <div className="closure-overlay">
+    {lines.map(line => {
+      const points = line.points.map(p => map.project(p))
+      const a = points[0], b = points[points.length-1]
+      const active = selected === line.id
+      const x = (a.x+b.x)/2, y = (a.y+b.y)/2 - 24
+      const label = !selected && Math.hypot(a.x-b.x,a.y-b.y) > 52 &&
+        !labels.some(([lx,ly]) => Math.abs(x-lx)<54 && Math.abs(y-ly)<34)
+      if (label) labels.push([x,y])
+      const coords = points.map(p => p.x+','+p.y).join(' ')
+      return <div key={line.id} className={active ? 'segment focused' : 'segment'}>
+        <svg aria-hidden="true">
+          <polyline points={coords} stroke="#fff" strokeWidth={active ? 18 : 10}/>
+          <polyline points={coords} stroke="#801127" strokeWidth={active ? 15 : 8}/>
+          <polyline points={coords} stroke="#f62743" strokeWidth={active ? 11 : 5}/>
+          {active && <polyline points={coords} stroke="white" strokeWidth="2" strokeDasharray="9 10"/>}
+          {[a,b].map((p,i) => <circle key={i} cx={p.x} cy={p.y} r={active ? 8 : 4} fill="#96172d" stroke="white" strokeWidth="2"/>)}
+          {pick && <polyline points={coords} className="line-hit" stroke="transparent" strokeWidth="21"
+            onClick={() => pick(line.id)}><title>{line.id} · {line.names.join(' – ')}</title></polyline>}
+        </svg>
+        {label && pick && <button className="closure-pin" style={{left:x, top:y}} onClick={() => pick(line.id)}>{line.id}</button>}
+        {active && [a,b].map((p,i) => <span className="end-label" key={i}
+          style={{left:p.x, top:p.y + ((i ? b.y<a.y : a.y<=b.y) ? -30 : 30)}}>{line.names[i]}</span>)}
+      </div>
+    })}
+  </div>
+}
+
+export function useClosures(map: Map | undefined, open: boolean, toggle: (open:boolean) => void) {
   const [hour, setHour] = useState('07:00')
   const [data, setData] = useState<Dashboard>()
   const [error, setError] = useState(false)
@@ -25,55 +79,38 @@ export function CityClosures({map, open, toggle}: {
     const request = new AbortController()
     setError(false)
     setData(undefined)
-    setSelected('')
     const query = new URLSearchParams({kaynak:'K06', arac:'4x4', saat:hour, s1:'false'})
     loadRoute(query.toString(), request.signal).then(result => {
       if (!request.signal.aborted) setData(result)
     }).catch(() => { if (!request.signal.aborted) setError(true) })
     return () => request.abort()
   }, [hour])
+  const closed = data ? segments(data) : []
+  const active = closed.find(r => r.id === selected)
 
   useEffect(() => {
-    if (open && map && data) fit(map, data.settlements)
-  }, [open, map, data])
-
-  useEffect(() => {
+    if (!open) setSelected('')
     if (!open || !map || !data) return
-    const features = data.roads.filter(r => r.durum === 'kapali').map(r => ({
-      type: 'Feature' as const, properties: { id: r.id },
-      geometry: { type: 'LineString' as const, coordinates: ends(data,r).map(p => [p.lon,p.lat]) },
-    }))
-    map.addSource('closures', {type:'geojson', data:{type:'FeatureCollection',features}})
-    map.addLayer({ id:'closure-edge', type:'line', source:'closures',
-      paint:{'line-width':9, 'line-color':'#45141a'} })
-    map.addLayer({ id:'closure-line', type:'line', source:'closures',
-      paint:{'line-width':5, 'line-color':['case',['==',['get','id'],selected],'#ffdf78','#ff424e']} })
-    const markers = features.map(feature => {
-      const [a,b] = feature.geometry.coordinates
-      const id = feature.properties.id
-      const element = document.createElement('button')
-      element.className = 'closure-pin'
-      element.textContent = id
-      const pair = ends(data, data.roads.find(r => r.id === id)!)
-      element.title = pair.map(p => p.ad).join(' – ')
-      element.onclick = event => {
-        event.stopPropagation()
-        setSelected(id)
-        fit(map,pair)
-      }
-      return new Marker({element}).setLngLat([(a[0]+b[0])/2,(a[1]+b[1])/2]).addTo(map)
-    })
-    return () => {
-      markers.forEach(marker => marker.remove())
-      if (!map.getStyle()) return
-      map.removeLayer('closure-line')
-      map.removeLayer('closure-edge')
-      map.removeSource('closures')
-    }
-  }, [map,open,data,selected])
+    const all = segments(data)
+    const choice = all.find(r => r.id === selected)
+    fit(map,choice ? [choice] : all)
+    if (!choice && selected) setSelected('')
+  }, [map, open, data, selected])
 
-  const closed = data?.roads.filter(r => r.durum === 'kapali') ?? []
-  return <div className="closures">
+  function pick(id:string) {
+    if (id === selected && map) fit(map,active ? [active] : closed)
+    setSelected(id)
+  }
+
+  const overlay = open && map && data && <>
+    <ClosureLines map={map} lines={active ? [active] : closed} selected={selected} pick={pick}/>
+    <div className="closure-key" aria-live="polite">
+      <b>{active ? active.id+' · '+active.names.join(' – ') : closed.length+' kapalı yol'}</b>
+      <small>{hour} · Şematik bağlantı{active && ' · '+active.road.uzunluk_km+' km'}</small>
+      {active && <button onClick={() => pick('')}>Tümünü göster</button>}
+    </div>
+  </>
+  const panel = <div className="closures">
     <button disabled={!map || (!data && !open)} aria-expanded={open} onClick={() => toggle(!open)}>
       <Ban size={17}/>{open ? 'Şehre dön' : error ? 'Yollar yüklenemedi' : data ?
         hour + ' · Kapalı yolları göster (' + closed.length + ')' : 'Yollar hesaplanıyor…'}
@@ -84,20 +121,14 @@ export function CityClosures({map, open, toggle}: {
           {hours.map(h => <option key={h}>{h}</option>)}
         </select>
       </div>
-      <p>Saati değiştirin veya yakınlaşmak için bir yol seçin.</p>
-      <strong role="status">{error ? 'Yollar yüklenemedi' : data ? closed.length + ' kapalı yol' : 'Hesaplanıyor…'}</strong>
-      <div className="closed-list">{data && closed.map(r => {
-        const pair = ends(data,r)
-        return <button key={r.id} aria-pressed={selected === r.id}
-          onClick={() => {setSelected(r.id); fit(map!,pair)}}>
-          <b>{r.id}</b><span>{pair.map(p => p.ad).join(' – ')}
-          <small>{r.manuel === 'kapali' ? 'Elle kapatıldı' : 'Risk puanı ' + r.skor}</small></span>
-        </button>
-      })}</div>
+      <p>İki ucu görmek için kırmızı çizgiyi veya listeden bir yol seçin.</p>
+      <button className="reset-lines" disabled={!data} onClick={() => pick('')}>{error ? 'Yollar yüklenemedi' : data ? 'Tüm kapalı yollar (' + closed.length + ')' : 'Hesaplanıyor…'}</button>
+      <div className="closed-list">{closed.map(({id,names,road}) =>
+        <button key={id} aria-pressed={selected === id} onClick={() => pick(id)}>
+          <b>{id}</b><span>{names.join(' – ')}
+          <small>{road.uzunluk_km} km · {road.manuel === 'kapali' ? 'Elle kapatıldı' : 'Risk puanı ' + road.skor}</small></span>
+        </button>)}</div>
     </>}
   </div>
-}
-
-function ends(data: Dashboard, road: Dashboard['roads'][number]) {
-  return [road.baslangic, road.bitis].map(id => data.settlements.find(p => p.id === id)!)
+  return {panel,overlay}
 }
