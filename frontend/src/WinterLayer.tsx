@@ -55,7 +55,9 @@ export function showWinter(view: View, visible: boolean, roads: boolean) {
   if (!view.getSource('winter')) {
     if (!visible) return
     view.addSource('winter', winterScene)
-    view.addLayer({ id: 'winter', type: 'raster', source: 'winter' }, 'street-edge')
+    view.addLayer({ id: 'winter', type: 'raster', source: 'winter', paint: {
+      'raster-opacity': ['interpolate', ['linear'], ['zoom'], 13, 1, 14.5, 0],
+    } }, 'street-edge')
     view.addSource('roads', { type: 'geojson', data: roadUrl, attribution })
     addSignal(view, 'footprint')
   }

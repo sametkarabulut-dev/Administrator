@@ -8,6 +8,8 @@ import { style, terrain } from './cityStyle'
 import { bounds, mapAsset, readFeatures, spatialIndex, type Road, type XY } from './province'
 import { roadUrl, showWinter, useRoadInspection, WinterKey } from './WinterLayer'
 import { centers, HospitalInset, siteByBuilding, SiteLabels, SitePicker, university, type Site } from './CityPlaces'
+import { CityClosures } from './CityClosures'
+import { Snowfall } from './Snowfall'
 import './city.css'
 
 const places: Record<string, [number, number]> = {
@@ -28,7 +30,7 @@ const woods: Record<string, XY> = {
 
 export default function CityMap() {
   const canvas = useRef<HTMLDivElement>(null)
-  const options = useRef<CityOptions>({ buildings: true, trees: true, streets: true, winter: false, snow: 0.25, flat: false })
+  const options = useRef<CityOptions>({ buildings: true, trees: true, streets: true, winter: false, snow: 0.85, flat: false })
   const [map, setMap] = useState<Map>()
   const redraw = useRef<() => void>(() => {})
   const [trees, setTrees] = useState(true)
@@ -42,7 +44,9 @@ export default function CityMap() {
   const [show, setShow] = useState(true)
   const [streets, setStreets] = useState(true)
   const [winter, setWinter] = useState(false)
-  const [snow, setSnow] = useState(25)
+  const [snow, setSnow] = useState(85)
+  const [falling, setFalling] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [closures, setClosures] = useState(false)
 
   useEffect(() => {
     const request = new AbortController()
@@ -137,10 +141,13 @@ export default function CityMap() {
 
   useEffect(() => {
     options.current.snow = snow / 100
+    map?.setPaintProperty('land', 'raster-brightness-min', snow / 180)
+    map?.setPaintProperty('land', 'raster-saturation', -snow / 140)
     map?.triggerRepaint()
   }, [map, snow])
 
   function revealMap() {
+    setClosures(false)
     if (window.innerWidth <= 850) window.scrollTo(0, 0)
   }
 
@@ -198,8 +205,10 @@ export default function CityMap() {
   return <main className="city">
     <section className="map" aria-label="Bitlis şehir modeli">
       <div className="canvas" ref={canvas} />
-      {map && labels && <SiteLabels map={map} active={site} onPick={focusSite}/>}
-      <HospitalInset onPick={focusSite}/>
+      {map && falling && !flat && !closures && <Snowfall/>}
+      {closures && <div className="closure-key">Kırmızı · Kapalı yol<br/>15 Ocak 2027 · Senaryo</div>}
+      {map && labels && !closures && <SiteLabels map={map} active={site} onPick={focusSite}/>}
+      {!closures && <HospitalInset onPick={focusSite}/>}
       {winter && <WinterKey roads={streets} city/>}
       {warning && <p className="warning" role="alert">{warning}</p>}
       <div className="tools">
@@ -217,6 +226,16 @@ export default function CityMap() {
         <a href="#modul1/yollar"><Waypoints/><span>Yol durumlarını yönet<small>Yolları filtreleyin, bir yol seçip güncelleyin</small></span></a>
         <a href="#uydu"><Satellite/><span>Kar örtüsünü incele<small>Uydu görüntülerini karşılaştırın</small></span></a>
       </div>
+      <CityClosures map={map} open={closures} toggle={open => {
+        if (!open) return visit('Bitlis merkez')
+        setWinter(false)
+        setClosures(true)
+        setSelected(undefined)
+        setSite(undefined)
+      }}/>
+      {!flat && !closures && <label className="snow-toggle"><Snowflake size={17}/>Kar yağışı · Simülasyon
+        <input type="checkbox" checked={falling} onChange={e => setFalling(e.target.checked)}/>
+      </label>}
       <div className="heading">
         <h2><MapPin size={17}/>Haritada yer bul</h2>
         {map ? <button onClick={() => visit()}>Tüm ili göster</button> : <small role="status">Yükleniyor…</small>}
@@ -268,8 +287,8 @@ export default function CityMap() {
         {!flat && <label>Ağaçlar ve ormanlar<input type="checkbox" checked={trees} onChange={() => setTrees(!trees)}/></label>}
         <label>Kar örtüsü · Merkez ve Rahva<input type="checkbox" checked={winter} onChange={() => setWinter(!winter)}/></label>
         {winter && <p className="help">9 Kasım 2026 · Kar örtüsü yolun kapandığını kanıtlamaz. {!streets && 'Yol renklerini görmek için Yollar seçeneğini açın.'}</p>}
-        {!flat && show && <>
-          <label htmlFor="roof-snow"><Snowflake size={16}/>Çatı karı (görsel)<output>%{snow}</output></label>
+        {!flat && <>
+          <label htmlFor="roof-snow"><Snowflake size={16}/>Zemin ve çatı karı<output>%{snow}</output></label>
           <input id="roof-snow" type="range" min="0" max="100" step="5" value={snow}
             onChange={e => setSnow(Number(e.target.value))} />
         </>}
