@@ -1,8 +1,8 @@
 from collections import deque
 
 
-def unreachable(points, roads, closed, origin="Bitlis"):
-    """Açık çift yönlü bağlantılarda merkezden BFS ile erişimi bul."""
+def unreachable(points, roads, closed, origins=("Bitlis",)):
+    """BFS'yi tüm hedeflerden başlat. Hiçbir hedefe ulaşamayanları döndür."""
     neighbors = {name: [] for name in points}
     for road in roads:
         if road["id"] in closed:
@@ -11,8 +11,8 @@ def unreachable(points, roads, closed, origin="Bitlis"):
         neighbors[a].append(b)
         neighbors[b].append(a)
 
-    reached = {origin}
-    queue = deque([origin])
+    reached = set(origins)
+    queue = deque(origins)
     while queue:
         current = queue.popleft()
         for neighbor in neighbors[current]:
@@ -20,4 +20,4 @@ def unreachable(points, roads, closed, origin="Bitlis"):
                 reached.add(neighbor)
                 queue.append(neighbor)
 
-    return sorted(set(points) - reached)
+    return [point for point in points if point not in reached]

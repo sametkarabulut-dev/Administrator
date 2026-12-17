@@ -1,0 +1,233 @@
+import { useEffect, useState } from 'react'
+import { ChevronLeft, CloudSnow, History, MapPin, Minus, Pause, Play, Plus, RotateCcw, Route } from 'lucide-react'
+import { RoadMap } from './RoadMap'
+import { analyze, diagram, record, states, type Analysis, type Link, type Place } from './snow'
+import type { Network } from './api'
+
+const levels = ['Kayıtlar', 'Hafif', 'Yoğun', 'Tipi']
+type Places = Record<string, Place>
+type Select = (id: string) => void
+
+function roadName(r: Link, places: Places) {
+  return places[r.baslangic].ad + ' – ' + places[r.bitis].ad
+}
+
+function RoadList({ roads, places, select }: { roads: Link[], places: Places, select: Select }) {
+  const [status, setStatus] = useState('')
+  const [surface, setSurface] = useState('')
+  const [region, setRegion] = useState('')
+  const filtered = roads.filter(r =>
+    (status === 'new' ? r.scenario === 'kapali' && r.durum !== 'kapali' : !status || r.scenario === status) &&
+    (!surface || r.tip === surface) &&
+    (!region || r.hava_bolgesi === region))
+  return <>
+    <div className="filters">
+      <select aria-label="Durum" value={status} onChange={e => setStatus(e.target.value)}>
+        <option value="">Durum</option>
+        <option value="new">Yeni kapanan</option>
+        {Object.entries(states).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+      </select>
+      <select aria-label="Yol tipi" value={surface} onChange={e => setSurface(e.target.value)}>
+        <option value="">Yol tipi</option>
+        {[...new Set(roads.map(r => r.tip))].map(t => <option key={t}>{t}</option>)}
+      </select>
+      <select aria-label="Hava bölgesi" value={region} onChange={e => setRegion(e.target.value)}>
+        <option value="">Hava bölgesi</option>
+        {[...new Set(roads.map(r => r.hava_bolgesi))].map(t => <option key={t}>{t}</option>)}
+      </select>
+    </div>
+    {!filtered.length && <p>Filtrelere uygun yol yok.</p>}
+    {filtered.map(r => <button className="road" key={r.id} onClick={() => select(r.id)}>
+      <span>{roadName(r, places)}<small>{r.id} · {r.uzunluk_km.toLocaleString('tr-TR')} km · {r.tip} · {r.hava_bolgesi}</small></span>
+      <em className={r.scenario}>{r.scenario === 'kapali' && r.durum !== 'kapali' ? 'Yeni kapalı' : states[r.scenario]}</em>
+    </button>)}
+  </>
+}
+
+function PlacesList({ items, select }: { items: Place[], select: Select }) {
+  const [district, setDistrict] = useState('')
+  const [sort, setSort] = useState('rakim_m+')
+  const key = sort.startsWith('nufus') ? 'nufus' : 'rakim_m'
+  const factor = sort.endsWith('+') ? 1 : -1
+  const rows = items.filter(p => !district || p.ilce === district)
+  rows.sort((a, b) => {
+    const x = a[key], y = b[key]
+    if (x == null || y == null) return Number(x == null) - Number(y == null)
+    return factor * (x - y)
+  })
+  return <>
+    <div className="filters">
+      <select aria-label="İlçe" value={district} onChange={e => setDistrict(e.target.value)}>
+        <option value="">Tüm ilçeler</option>
+        {[...new Set(items.map(p => p.ilce))].map(d => <option key={d}>{d}</option>)}
+      </select>
+      <select aria-label="Sıralama" value={sort} onChange={e => setSort(e.target.value)}>
+        <option value="rakim_m+">Rakım artan</option><option value="rakim_m-">Rakım azalan</option>
+        <option value="nufus+">Nüfus artan</option><option value="nufus-">Nüfus azalan</option>
+      </select>
+    </div>
+    {rows.map(p => <button className="road" key={p.id} onClick={() => select(p.id)}>
+      <span>{p.ad}<small>{p.ilce} · {p.hastane ? 'Hastane' : 'Köy'}</small></span>
+      <span>{p.rakim_m} m<small>{p.nufus == null ? 'Nüfus yok' : p.nufus + ' kişi'}</small></span>
+    </button>)}
+  </>
+}
+
+function RoadDetails({ road, places, save, busy, level }: {
+  road: Link, places: Places, save: (form: FormData) => void, busy: boolean, level: number
+}) {
+  return <article>
+    <h2>{roadName(road, places)} <em className={road.scenario}>{states[road.scenario]}</em></h2>
+    <p>{road.id} · {road.tip} · {road.uzunluk_km.toLocaleString('tr-TR')} km · {road.hava_bolgesi}<br/>
+      En yüksek nokta {road.en_yuksek_rakim_m} m · Kayıt {states[road.durum]}</p>
+    <strong>{road.explanation}</strong>
+    {road.restored && <p>Tek başına açılırsa hastaneye yeniden erişecek köyler
+      {' · '}{road.restored.map(id => places[id].ad).join(', ') || 'Yok'}</p>}
+    {level > 0 ? <p>Yol durumunu düzenlemek için Kayıtlar’a dönün.</p> :
+      <form onSubmit={e => { e.preventDefault(); save(new FormData(e.currentTarget)) }}>
+        <h2>Yol durumunu güncelle</h2>
+        <label>Yeni durum<select name="status" defaultValue={road.durum}>
+          {Object.entries(states).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+        </select></label>
+        <label>İşlemi yapan<input name="actor" required maxLength={60} placeholder="Ekip adı" /></label>
+        <label>Gerekçe<input name="reason" required maxLength={250} placeholder="Örn. Kar birikmesi" /></label>
+        <button disabled={busy}>Durumu kaydet</button>
+      </form>}
+  </article>
+}
+
+export function SnowPanel() {
+  const [data, setData] = useState<Analysis>()
+  const [network, setNetwork] = useState<Network>()
+  const [tab, setTab] = useState('Yollar')
+  const [selected, select] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [playing, setPlaying] = useState(false)
+
+  async function refresh(level: number, form?: FormData) {
+    setBusy(true)
+    setMessage('')
+    try {
+      if (form) await record(selected, form)
+      const result = await analyze(level)
+      setNetwork(existing => existing ?? diagram(result))
+      setData(result)
+      if (form) setMessage('Yol kaydı güncel.')
+    } catch (e) {
+      setPlaying(false)
+      setMessage(e instanceof Error ? e.message : 'Sunucuya ulaşılamadı.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  useEffect(() => { void refresh(0) }, [])
+  useEffect(() => {
+    if (!playing || busy || !data) return
+    if (data.level === 3) {
+      setPlaying(false)
+      return
+    }
+    const timer = window.setTimeout(() => refresh(data.level + 1), 2500)
+    return () => window.clearTimeout(timer)
+  }, [playing, busy, data])
+
+  function chooseLevel(level: number) {
+    setPlaying(false)
+    void refresh(level)
+  }
+
+  if (!data || !network) return <p role="status">{message || 'Yol ağı yükleniyor…'}</p>
+  const places: Places = Object.fromEntries(data.settlements.map(p => [p.id, p]))
+  const road = data.roads.find(r => r.id === selected)
+  const place = places[selected] ?? data.settlements.find(p => p.ad === selected)
+  const closed = data.roads.filter(r => r.scenario === 'kapali').map(r => r.id)
+  const risky = data.roads.filter(r => r.scenario === 'riskli').map(r => r.id)
+  const missing = data.isolated.map(id => places[id].ad)
+  const level = data.level
+  const villages = network.villages!.length
+
+  return <main className="snow">
+    <RoadMap network={network} closed={closed} risky={risky} missing={missing}
+      selected={selected} onRoad={select} onPlace={select}>
+      <section className="player">
+        <div>
+          <button aria-label={playing ? 'Duraklat' : 'Simülasyonu başlat'} disabled={busy}
+            onClick={() => {
+              if (!playing && level === 3) void refresh(0)
+              setPlaying(!playing)
+            }}>
+            {playing ? <Pause size={18}/> : <Play size={18} fill="currentColor"/>}
+          </button>
+          <div><strong>{level ? 'Kar senaryosu · ' + levels[level] : 'Kar öncesi · Kayıtlı durum'}</strong>
+            <small>{playing ? 'Şiddet kademeli artıyor' : 'Yarışma ağı · Şematik yollar'}</small>
+          </div>
+          <button aria-label="Senaryoyu sıfırla" disabled={busy} onClick={() => chooseLevel(0)}><RotateCcw size={16}/></button>
+        </div>
+        <div>
+          <button aria-label="Şiddeti azalt" disabled={busy || !level} onClick={() => chooseLevel(level - 1)}><Minus size={16}/></button>
+          <input type="range" aria-label="Kar şiddeti" aria-valuetext={levels[level]} min="0" max="3" value={level}
+            disabled={busy} onChange={e => chooseLevel(Number(e.target.value))}/>
+          <button aria-label="Şiddeti artır" disabled={busy || level === 3} onClick={() => chooseLevel(level + 1)}><Plus size={16}/></button>
+          <strong>{level} / 3</strong>
+        </div>
+      </section>
+    </RoadMap>
+    <aside>
+      <div className="levels">
+        {levels.map((label, i) => <button key={label} disabled={busy} aria-pressed={i === data.level}
+          onClick={() => chooseLevel(i)}>{label}</button>)}
+      </div>
+      <div className="heading"><h1><CloudSnow size={19}/>Hastane erişimi</h1><small>{villages - missing.length} / {villages} köy</small></div>
+      <section className={'result' + (missing.length ? ' alert' : '')} aria-live="polite">
+        <div className="bar"><div style={{width: (1 - missing.length / villages) * 100 + '%'}}/></div>
+        <div className="metrics">
+          <div>Kapalı yol<b>{closed.length}</b></div>
+          <div>İzole köy<b>{missing.length}</b></div>
+          <div>Etkilenen kişi<b>{data.population.toLocaleString('tr-TR')}</b></div>
+        </div>
+        {data.level > 0 && <div>{data.new_closures} yeni kapanma · {data.newly_isolated.length} yeni izole köy ({data.new_population.toLocaleString('tr-TR')} kişi)</div>}
+        {missing.length ? <details><summary>Hastane bağlantısı kesilen köyler</summary>{missing.join(', ')}</details>
+          : 'Tüm köyler bir hastaneye bağlı.'}
+      </section>
+      <details className="help">
+        <summary>Modül 1 · Deneme senaryosu nasıl hesaplanıyor?</summary>
+        <p>Kayıtlar, yarışma verisi ve elle yapılan değişiklikleri gösterir. Köyler ve yollar kurgusal. Hafif kar 1, yoğun kar 2, tipi 3 puan.
+          En yüksek rakım 2.000 m ve üzeriyse 1, yol asfaltsızsa 1 puan eklenir.
+          3 puanda riskli, 4 ve üzerinde kapalı sayılır. Riskli yollar geçilebilir kabul edilir.
+          Senaryo kayıtları değiştirmez. Bu eşikler deneme amaçlıdır.</p>
+      </details>
+      {message && <p role="status">{message}</p>}
+      {selected ? <>
+        <button className="back" onClick={() => { select(''); setMessage('') }}><ChevronLeft size={16}/> Listeye dön</button>
+        {road && <RoadDetails key={road.id} road={road} level={data.level} places={places} busy={busy} save={form => refresh(0, form)} />}
+        {place && <article>
+          <h2>{place.ad}</h2>
+          <p>{place.ilce} · {place.rakim_m} m · {place.hastane ? 'Hastane' : place.nufus + ' kişi'}</p>
+          <strong>Komşular ve bağlantılar</strong>
+          {data.roads.filter(r => r.baslangic === place.id || r.bitis === place.id).map(r =>
+            <button className="road" key={r.id} onClick={() => select(r.id)}>
+              {r.id} · {places[r.baslangic === place.id ? r.bitis : r.baslangic].ad}
+              <em className={r.scenario}>{states[r.scenario]}</em>
+            </button>)}
+        </article>}
+      </> : <>
+        <div className="tabs">
+          {['Yollar', 'Yerleşimler', 'Geçmiş'].map((label, i) => {
+            const Icon = [Route, MapPin, History][i]
+            return <button key={label} aria-pressed={tab === label} onClick={() => setTab(label)}><Icon size={15}/>{label}</button>
+          })}
+        </div>
+        {tab === 'Yollar' && <RoadList roads={data.roads} places={places} select={select} />}
+        {tab === 'Yerleşimler' && <PlacesList items={data.settlements} select={select} />}
+        {tab === 'Geçmiş' && (!data.history.length ? <p>Henüz manuel değişiklik yok.</p> :
+          data.history.map((h, i) => <article key={i}>
+            <b>{h.road_id} · {states[h.previous]} → {states[h.current]}</b>
+            <small>{h.actor} · {new Date(h.timestamp).toLocaleString('tr-TR')}</small>
+            <p>{h.reason}</p>
+          </article>))}
+      </>}
+    </aside>
+  </main>
+}

@@ -1,28 +1,56 @@
-import { useEffect, useRef, useState } from 'react'
-import { Map, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Crosshair, Minus, Plus } from 'lucide-react'
+import { Map, Marker, setWorkerUrl } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Network } from './api'
 
 setWorkerUrl(workerUrl)
 
-type Props = { network: Network, closed: string[], missing: string[] }
+type Props = {
+  network: Network, closed: string[], missing: string[], risky?: string[]
+  selected?: string, onRoad?: (id: string) => void, onPlace?: (name: string) => void
+  children?: ReactNode
+}
 
-export function RoadMap({ network, closed, missing }: Props) {
+function frame(view: Map, network: Network) {
+  const coords = Object.values(network.points)
+  const xs = coords.map(p => p[0]), ys = coords.map(p => p[1])
+  const desktop = view.getContainer().clientWidth > 850
+  view.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], {
+    padding: { left: desktop ? 428 : 38, right: desktop ? 95 : 54,
+      top: desktop ? 100 : 76, bottom: network.villages ? (desktop ? 179 : 130) : 56 },
+    duration: 0,
+  })
+}
+
+export function RoadMap({ network, closed, missing, risky, selected, onRoad, onPlace, children }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<Map>()
   const [warning, setWarning] = useState('')
+  const [terrain, setTerrain] = useState(false)
+
+  function toggleTerrain() {
+    if (!map) return
+    map.setTerrain(terrain ? null : { source: 'elevation', exaggeration: 1.5 })
+    map.easeTo({ pitch: terrain ? 0 : 48, duration: 600 })
+    setTerrain(!terrain)
+  }
 
   useEffect(() => {
     let view: Map
     try {
       view = new Map({
         container: container.current!,
-        bounds: [[41.92, 38.22], [42.75, 38.81]],
-        fitBoundsOptions: { padding: 65 },
+        attributionControl: { compact: true },
         style: {
           version: 8,
           sources: {
+            elevation: {
+              type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 13,
+              tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+              attribution: 'Mapzen Terrain Tiles',
+            },
             satellite: {
               type: 'raster', tileSize: 256,
               tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
@@ -41,14 +69,23 @@ export function RoadMap({ network, closed, missing }: Props) {
       return
     }
     view.on('error', () => setWarning('Harita katmanı yüklenemedi. Liste kullanılabilir.'))
-    view.addControl(new NavigationControl({ showCompass: false }), 'top-left')
+    frame(view, network)
+    view.on('resize', () => frame(view, network))
     view.on('style.load', () => {
       for (const road of network.roads) {
         view.addSource(road.id, {
           type: 'geojson',
           data: { type: 'Feature', properties: {}, geometry: road.geometry },
-          attribution: '© OpenStreetMap contributors · OSRM',
+          attribution: network.villages ? undefined : '© OpenStreetMap contributors · OSRM',
         })
+        if (onRoad) {
+          const hit = 'click-' + road.id
+          view.addLayer({ id: hit, type: 'line', source: road.id,
+            paint: { 'line-width': 14, 'line-opacity': 0 } })
+          view.on('click', hit, () => onRoad(road.id))
+          view.on('mouseenter', hit, () => { view.getCanvas().style.cursor = 'pointer' })
+          view.on('mouseleave', hit, () => { view.getCanvas().style.cursor = '' })
+        }
         view.addLayer({
           id: road.id, type: 'line', source: road.id,
           paint: { 'line-width': 4, 'line-color': '#4fefd1' },
@@ -57,27 +94,47 @@ export function RoadMap({ network, closed, missing }: Props) {
       setMap(view)
     })
     return () => { view.remove() }
-  }, [network])
+  }, [network, onRoad])
 
   useEffect(() => {
     if (!map) return
     for (const { id } of network.roads) {
       const blocked = closed.includes(id)
-      map.setPaintProperty(id, 'line-color', blocked ? '#ff705f' : '#4fefd1')
+      map.setPaintProperty(id, 'line-width', id === selected ? 8 : 4)
+      map.setPaintProperty(id, 'line-color', blocked ? '#ff554d' : risky?.includes(id) ? '#ffac36' : '#40ed9e')
       map.setPaintProperty(id, 'line-dasharray', blocked ? [2, 1] : [1, 0])
     }
     const markers = Object.entries(network.points).map(([name, coords]) => {
-      const element = document.createElement('div')
-      element.className = 'place' + (missing.includes(name) ? ' cut' : name === 'Bitlis' ? ' center' : '')
-      element.textContent = name
-      return new Marker({ element, anchor: 'bottom', offset: [0, -6] }).setLngLat(coords).addTo(map)
+      const village = network.villages?.includes(name)
+      const element = document.createElement(onPlace ? 'button' : 'div')
+      element.className = village ? 'village' : 'place'
+      if (missing.includes(name)) element.classList.add('cut')
+      else if (name === 'Bitlis') element.classList.add('center')
+      element.textContent = village ? '' : (network.villages ? '+ ' : '') + name
+      element.title = name
+      element.setAttribute('aria-label', name)
+      if (onPlace) element.onclick = () => onPlace(name)
+      return new Marker({ element, anchor: village ? 'center' : 'bottom' }).setLngLat(coords).addTo(map)
     })
     return () => { markers.forEach(marker => marker.remove()) }
-  }, [map, network, closed, missing])
+  }, [map, network, closed, missing, risky, selected, onPlace])
 
   return <section className="map" aria-label="Bitlis güzergâh haritası">
     <div ref={container} className="canvas" />
     {warning && <p className="warning">{warning}</p>}
-    <div className="legend"><i />Açık <i className="red" />Kapalı</div>
+    <details className="legend">
+      <summary>Harita renkleri</summary>
+      <div><i />Açık</div>
+      {risky && <div><i className="orange"/>Riskli</div>}
+      <div><i className="red" />Kapalı</div>
+      {network.villages && <><div>+ Hastane</div><div>● Köy · Kırmızıysa izole</div><div>Şematik yollar</div></>}
+    </details>
+    <div className="tools">
+      <button title="Tüm ağı göster" onClick={() => map && frame(map, network)}><Crosshair size={18}/></button>
+      <button aria-pressed={terrain} onClick={toggleTerrain}>{terrain ? '2D' : '3D'}</button>
+      <button title="Yakınlaştır" onClick={() => map?.zoomIn()}><Plus size={18}/></button>
+      <button title="Uzaklaştır" onClick={() => map?.zoomOut()}><Minus size={18}/></button>
+    </div>
+    {children}
   </section>
 }

@@ -9,6 +9,7 @@ export type Road = {
 export type Network = {
   points: Record<string, [number, number]>
   roads: Road[]
+  villages?: string[]
 }
 
 export async function loadNetwork(): Promise<Network> {

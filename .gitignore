@@ -8,3 +8,5 @@ __pycache__/
 *.sqlite3*
 shared/data/competition/*
 !shared/data/competition/README.md
+!shared/data/competition/yerlesimler.json
+!shared/data/competition/yollar.json

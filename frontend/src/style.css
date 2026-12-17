@@ -1,46 +1,86 @@
 * { box-sizing: border-box }
-body { font: 15px/1.45 "Segoe UI", sans-serif; color: #142b40; background: #f8fafc }
-header, header small, button, .heading, h2, .legend, .metrics { display: flex; align-items: center; gap: 10px }
-header { height: 68px; background: #10283a; color: white; padding: 0 26px }
-header strong { font-size: 22px }
-header span { border-left: 1px solid #547082; padding-left: 14px; margin-left: 5px; color: #d3e0e9 }
-header small { margin-left: auto; color: #8ff5dd; font-weight: 600 }
-main { display: grid; grid-template-columns: 1fr clamp(380px, 31vw, 460px); height: calc(100dvh - 68px) }
-.map { position: relative; background: #223b4d }
-.canvas { position: absolute; inset: 0 }
-.place, .legend, .warning { background: #10283a; color: white; padding: 5px 10px; border-radius: 6px; font: 600 13px "Segoe UI", sans-serif; box-shadow: 0 2px 8px #0003 }
-.place { border-bottom: 3px solid #4fefd1 }
-.center { background: white; color: #10283a; font-size: 16px }
-.cut { background: #982f24; border-color: #ff705f }
-.legend { position: absolute; left: 16px; bottom: 34px; padding: 10px 14px }
-.legend i { width: 22px; border-top: 3px solid #4fefd1 }
-.legend .red { border-top: 3px dashed #ff705f; margin-left: 8px }
-.warning { position: absolute; top: 0; right: 10px; max-width: 70%; color: white }
-aside { background: white; padding: 24px; overflow: auto }
-.heading { justify-content: space-between }
-h1 { font-size: 24px; margin: 0; letter-spacing: -.6px }
-h2 { margin: 22px 0 7px; font-size: 16px }
-p, footer { color: #546b7c; font-size: 14px; margin: 8px 0 18px }
-button { background: transparent; color: #12665f; padding: 6px 0; font: 600 14px "Segoe UI", sans-serif; cursor: pointer; border: 0 }
-button:disabled { opacity: .55; cursor: default }
-.result { background: #e5f7f2; border-radius: 12px; padding: 16px; color: #095c50; font-size: 14px }
-.alert { background: #fff0e9; color: #923727 }
-.metrics { color: #294554; font-size: 13px; margin-bottom: 10px }
-.metrics div { flex: 1 }
-.metrics div + div { border-left: 1px solid #abcdc5; padding-left: 14px }
-b { display: block; font-size: 24px }
-.road { width: 100%; padding: 11px 0; color: inherit; border-bottom: 1px solid #e6ecf1; text-align: left }
-.road:hover { background: #f1f6f8 }
-.road small { margin-left: auto; color: #586e80; font-weight: 400 }
-em { font-style: normal; color: #096454; background: #e5f7f2; font-size: 12px; padding: 5px; text-align: center; width: 57px; border-radius: 6px }
-[aria-pressed=true] em { background: #ffebe7; color: #a12c1f }
-footer { margin-top: 18px; font-size: 13px }
-@media (max-width: 760px) {
-  header { height: 54px; padding: 0 12px; gap: 6px }
-  header span { padding-left: 8px; font-size: 13px }
-  main { display: block; height: auto }
-  .map { height: 48dvh; min-height: 330px }
-  aside { padding: 16px }
-  .road { font-size: 13px; gap: 5px }
-  .place { font-size: 11px; padding: 3px 5px }
+:root {
+  font: 14px/1.45 'Inter Variable', sans-serif;
+  background: #202320; color: #f6f6f2; color-scheme: dark;
+  --panel: #1c1e1e; --line: #ffffff26; --muted: #c2c7c7; --accent: #65caff;
+  --green: #65e9a1; --width: 365px; --shadow: 0 5px 18px #0004;
+}
+button, select, input { font: inherit; color: inherit; accent-color: var(--accent) }
+button, nav, nav span, .heading, header, h2, .metrics { display: flex; align-items: center; gap: 8px }
+button { padding: 7px; border: 0; border-radius: 8px; background: none; font-weight: 550; cursor: pointer; justify-content: center }
+button:hover { background: #ffffff14 }
+button:disabled { opacity: .45; cursor: default }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+header, aside, nav, .tools, .legend, .player { position: absolute; z-index: 2 }
+header, aside, nav > *, .tools button, .legend, .player, .warning {
+  background: var(--panel); box-shadow: var(--shadow); border: 1px solid var(--line)
+}
+header, aside { width: var(--width); left: 18px }
+header { top: 18px; height: 73px; padding: 0 17px; border-radius: 16px 16px 0 0; z-index: 3; box-shadow: none }
+header strong { font: 800 19px 'Plus Jakarta Sans Variable', sans-serif; letter-spacing: -.6px }
+header span { margin-left: auto; color: var(--green); font-size: 12px; padding: 3px 10px; border-radius: 20px; background: #69e9a116; border: 1px solid #69e9a144 }
+header button { border: 1px solid var(--line) }
+aside { top: 91px; bottom: 20px; padding: 18px; border-radius: 0 0 16px 16px; overflow: auto; scrollbar-width: thin; border-top: none }
+.collapsed aside, .collapsed header > :not(button) { display: none }
+.collapsed header { width: auto; height: auto; padding: 3px; border-radius: 10px }
+.collapsed .legend { left: 72px }
+nav { top: 18px; right: 18px; font-size: 13px; font-weight: 650 }
+nav > * { border-radius: 10px; padding: 11px 15px; height: 42px }
+nav button:hover, .tools button:hover { background: #363a3b }
+nav button[aria-pressed=true], nav svg, .tools button[aria-pressed=true] { color: var(--accent) }
+main, .map, .canvas { position: absolute; inset: 0 }
+.map { background: #25343e }
+.tools { display: grid; right: 18px; top: 48%; gap: 6px }
+.tools button { width: 40px; height: 40px; border-radius: 10px }
+.legend { left: 397px; top: 18px; font-size: 12px; padding: 11px 14px; border-radius: 9px }
+.legend summary { font-weight: 650 }
+summary { cursor: pointer }
+summary::marker { color: var(--accent) }
+.legend div { display: flex; gap: 8px; align-items: center; padding-top: 7px }
+.legend i { width: 24px; border-top: 3px solid #40ed9e }
+.legend .orange { border-color: #ffac36 }
+.legend .red { border-top: 3px dashed #ff554d }
+.warning { position: absolute; top: 70px; right: 12px; padding: 8px; border-radius: 8px; max-width: 65% }
+.place, .village { background: #122839; border: 1px solid #ffffff88; box-shadow: 0 2px 6px #0005 }
+.place { color: white; border-radius: 6px; padding: 4px 9px; font: 650 12px 'Inter Variable',sans-serif }
+.place:hover { background: #28526b }
+.center { background: #e9f7ff; color: #10283a }
+.center:hover { color: white }
+.village { width: 15px; height: 15px; padding: 0; border: 2px solid white; border-radius: 50% }
+.village:hover { background: var(--accent) }
+.cut { background: #d43f34 }
+.village:is(:hover,:focus)::before { content: attr(title); background: #10283a; position: absolute; bottom: 15px; color: white; padding: 3px 8px; border-radius: 4px; white-space: nowrap }
+.heading, .road { justify-content: space-between }
+h1, h2 { font-size: 15px; margin: 0; font-weight: 680 }
+h2 { margin: 16px 0 6px }
+p, footer { color: var(--muted); font-size: 13px; margin: 10px 0 14px }
+.result { font-size: 13px; padding: 12px 0 16px; border-bottom: 1px solid var(--line); color: var(--green) }
+.alert { color: #ffbb76 }
+.metrics { margin-bottom: 10px; gap: 10px }
+.metrics div { flex: 1; color: var(--muted); font-size: 12px }
+.metrics b { display: block; font-size: 21px; font-weight: 650; color: white; font-variant-numeric: tabular-nums }
+.metrics div:first-child b { color: var(--accent) }
+.alert b { color: #ffb66b }
+.road { width: 100%; padding: 12px 1px; text-align: left; font-size: 13px; border-bottom: 1px solid var(--line); border-radius: 0 }
+.road small, article small { font-weight: 400; color: var(--muted); font-size: 12px }
+em { font-style: normal; font-weight: 600; color: var(--green); background: #5fe89c16; font-size: 11px; padding: 4px 8px; min-width: 50px; text-align: center; border-radius: 6px }
+[aria-pressed=true] em, .kapali { background: #f871711f; color: #ff968a }
+.riskli { color: #ffc080; background: #fea44420 }
+@media (max-width: 1000px) { nav > span { display: none } }
+@media (max-width: 850px) {
+  header, nav, aside, main, .map { position: relative; inset: auto; width: 100% }
+  header { border-radius: 0; border: none; height: 54px; padding: 0 12px }
+  header button { display: none }
+  nav { gap: 0; justify-content: center }
+  nav button { flex: 1; border-radius: 0; height: 38px; padding: 4px }
+  .map { height: 55dvh; min-height: 390px }
+  .tools { right: 8px; top: 15% }
+  .tools button { height: 33px; width: 33px; font-size: 12px }
+  .legend { left: 8px; top: 8px; font-size: 11px; padding: 8px }
+  .place { font-size: 10px; padding: 2px 3px }
+  .village { width: 11px; height: 11px }
+  aside { padding: 15px; border-radius: 0 }
+  .collapsed aside { display: block }
+  .collapsed header > :not(button) { display: flex }
+  .collapsed header { height: 54px; width: 100% }
 }

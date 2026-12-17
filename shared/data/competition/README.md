@@ -1,1 +1,1 @@
-Hocanın dosyalarını burada tutun. Biçim ve paylaşım kuralları açıklanana kadar bu dosyalar Git dışında kalır.
+Modül 1 için verilen özgün JSON dosyalarıdır. İlçe adları gerçek, köyler, yollar ve sayılar kurgusaldır. Yedi merkez ve on altı köy aynı yerleşim tablosuna aktarılır. Otuz çift yönlü yolun her biri bir kez saklanır. İlk durumlar 27 açık, 2 riskli ve 1 kapalı yoldur.

@@ -22,4 +22,4 @@ def test_closures_do_not_leak_to_other_requests():
 
 
 def test_unknown_road():
-    assert client.post("/api/simulate", json=["unknown"]).status_code == 422
+    assert client.post("/api/simulate", json=["unknown"]).status_code == 404

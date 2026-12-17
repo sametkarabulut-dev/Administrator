@@ -1,0 +1,2 @@
+shared/data/competition/*.json -text
+*.geojson -text

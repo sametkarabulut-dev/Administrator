@@ -1,0 +1,82 @@
+import json
+import sqlite3
+from contextlib import closing, contextmanager
+from pathlib import Path
+
+DB_PATH = Path(__file__).with_name("competition.sqlite3")
+DATA = Path(__file__).resolve().parents[1] / "shared/data/competition"
+
+
+def seed(db):
+    """Yarışma verilerini bir kez yükle, sonraki açılışlarda geçmişi koru."""
+    if db.execute("PRAGMA user_version").fetchone()[0] != 0:
+        return
+    places = json.loads((DATA / "yerlesimler.json").read_text(encoding="utf-8-sig"))
+    settlements = places["merkezler"] + places["koyler"]
+    roads = json.loads((DATA / "yollar.json").read_text(encoding="utf-8-sig"))
+    db.execute("""CREATE TABLE settlements (
+        id TEXT PRIMARY KEY, ad TEXT, ilce TEXT, rakim_m INTEGER,
+        lat REAL, lon REAL, hastane INTEGER, nufus INTEGER)""")
+    db.execute("""CREATE TABLE roads (
+        id TEXT PRIMARY KEY, baslangic TEXT REFERENCES settlements(id),
+        bitis TEXT REFERENCES settlements(id), uzunluk_km REAL CHECK(uzunluk_km > 0),
+        tip TEXT, en_yuksek_rakim_m INTEGER, hava_bolgesi TEXT,
+        durum TEXT CHECK(durum IN ('acik','riskli','kapali')))""")
+    db.execute("""CREATE TABLE history (
+        road_id TEXT REFERENCES roads(id), previous TEXT, current TEXT,
+        actor TEXT, reason TEXT,
+        timestamp TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))""")
+    db.executemany("""INSERT INTO settlements VALUES
+        (:id, :ad, :ilce, :rakim_m, :lat, :lon, :hastane, :nufus)""",
+        ({"hastane": False, "nufus": None, **s} for s in settlements))
+    db.executemany("""INSERT INTO roads VALUES
+        (:id, :baslangic, :bitis, :uzunluk_km, :tip, :en_yuksek_rakim_m, :hava_bolgesi, :durum)""",
+        roads)
+    db.execute("PRAGMA user_version = 1")
+
+
+@contextmanager
+def transaction():
+    with closing(sqlite3.connect(DB_PATH)) as db, db:
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys = ON")
+        # Eşzamanlı iki işlem aynı eski durumdan yola çıkmasın.
+        db.execute("BEGIN IMMEDIATE")
+        seed(db)
+        yield db
+
+
+def _snapshot(db):
+    settlements = [dict(row) for row in db.execute("SELECT * FROM settlements ORDER BY rowid")]
+    for place in settlements:
+        place["hastane"] = bool(place["hastane"])
+        if place["nufus"] is None:
+            del place["nufus"]
+    return {
+        "settlements": settlements,
+        "roads": [dict(row) for row in db.execute("SELECT * FROM roads ORDER BY rowid")],
+        "history": [dict(row) for row in db.execute("SELECT * FROM history ORDER BY rowid DESC")],
+    }
+
+
+def snapshot():
+    with transaction() as db:
+        return _snapshot(db)
+
+
+def get_road(road_id):
+    with transaction() as db:
+        row = db.execute("SELECT * FROM roads WHERE id = ?", (road_id,)).fetchone()
+        return dict(row) if row else None
+
+
+def change_status(road_id, status, actor, reason):
+    with transaction() as db:
+        road = db.execute("SELECT durum FROM roads WHERE id = ?", (road_id,)).fetchone()
+        if road is None:
+            raise KeyError(road_id)
+        if road["durum"] != status:
+            db.execute("UPDATE roads SET durum = ? WHERE id = ?", (status, road_id))
+            db.execute("""INSERT INTO history (road_id, previous, current, actor, reason)
+                       VALUES (?, ?, ?, ?, ?)""", (road_id, road["durum"], status, actor, reason))
+        return _snapshot(db)
