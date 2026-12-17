@@ -96,7 +96,7 @@ Obsidian’da **Klasörü kasa olarak aç** ile [Mimari](Mimari/) klasörünü s
 
 ## 3D Bitlis
 
-[Şehir görünümünde](http://127.0.0.1:8000/#sehir) **Tüm il** ile Bitlis’in yedi ilçesine bakın. Bir ilçe seçip **Orman** düğmesine basarak o ilçedeki bir orman yoluna gidin. Aramada **Hizan köy**, **Tatvan hastane** veya **Bitlis Kalesi** deneyin. **BEÜ** Rahva yerleşkesini açar. Binayı seçerek kaynağını ve yaklaşık taban alanını görebilirsiniz.
+[Şehir görünümünde](http://127.0.0.1:8000/#sehir) **Tüm ili göster** ile Bitlis’in yedi ilçesine bakın. **İlçe merkezleri ve diğer yerler** bölümünü açıp bir ilçe seçin. İlçe adının yazdığı yeşil düğme ile orman yoluna gidin. Aramada **Hizan köy**, **Tatvan hastane** veya **Bitlis Kalesi** deneyin. **BEÜ** Rahva yerleşkesini açar. Binayı seçerek kaynağını ve yaklaşık taban alanını görebilirsiniz.
 
 - [İl verileri ve lisanslar](shared/data/real/province/README.md) 87.982 bina izi, 6.449 yol kesimi ve 665 aranabilir konum içerir. Kaynaklarda 356 köy ve 79 isimli mezra bulunur. Kapsam eksik olabilir. 119 yapıda kat sayısı kayıtlıdır. Diğer yükseklikler, cepheler, yol genişlikleri ve şeritler temsilidir.
 - **3D arazi** yerel yükseklik ve arazi örtüsü verisini kullanır. Yakın planda 267 kayıtlı ağaç konumu korunur. Ağaçlık alanlara ve parklara ek ağaçlar temsili yerleştirilir. **2D uydu** ve hastane önizlemesi için internet gerekir.
