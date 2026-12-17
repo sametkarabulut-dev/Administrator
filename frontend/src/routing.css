@@ -1,0 +1,24 @@
+.routing aside > label { display: block; font-size: 13px; margin: 14px 0 9px; color: var(--muted) }
+.routing aside select { display: block; width: 100%; margin-top: 6px; padding: 10px; font-size: 14px }
+.routing .levels { margin-bottom: 10px }
+.routing .heading > b:last-child, .routing strong { color: var(--accent) }
+.routing .player select { flex: 0 0 76px; font-size: 14px }
+.routing .player input { width: 0 }
+.routing .journey { background: #65caff12; border-radius: 12px; padding: 13px; margin: 14px 0 }
+.routing .journey strong { font-size: 22px }
+.routing .journey p, .routing article p { margin: 6px 0 10px }
+.routing .legs, .routing .factors { display: flex; flex-wrap: wrap; gap: 5px }
+.routing .legs button { background: #65caff22; color: #a3e1ff; padding: 6px 9px; margin-top: 8px; font-size: 13px }
+.routing .factors small { background: #ffffff10; padding: 4px 6px; border-radius: 5px }
+.routing .hospital.affected { outline: 3px solid #ffe157; outline-offset: 3px }
+@media (min-width: 851px) and (max-width: 1200px) {
+  nav > span, nav button svg { display: none }
+  nav > button { padding: 8px }
+  .map .legend { top: 72px }
+}
+@media (max-width: 500px) {
+  .routing .hospital[data-name="Mutki"]::after { top: -2px; right: 19px }
+  .routing .hospital[data-name="Bitlis Merkez"]::after { right: -14px }
+  nav button svg { display: none }
+  nav button { font-size: 11px; padding: 3px }
+}
