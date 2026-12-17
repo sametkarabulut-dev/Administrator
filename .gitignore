@@ -12,3 +12,5 @@ shared/data/competition/*
 !shared/data/competition/yerlesimler.json
 !shared/data/competition/yollar.json
 !shared/data/competition/S1_kapatma_listesi.json
+!shared/data/competition/hava.json
+!shared/data/competition/ornek_testler.json
