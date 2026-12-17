@@ -1,7 +1,9 @@
 import { MercatorCoordinate, type CustomLayerInterface, type Map as CityMap } from 'maplibre-gl'
-import { BufferGeometry, Camera, DoubleSide, Matrix4, Mesh, MeshBasicMaterial, Raycaster, Scene, Vector3, WebGLRenderer } from 'three'
+import { BufferGeometry, Camera, Matrix4, Mesh, Raycaster, Scene, Vector3, WebGLRenderer } from 'three'
 import { facadeMaterial, makeBuildings } from './facades'
-import { makeTrees } from './cityTrees'
+import { createTrees } from './cityTrees'
+import { groundMaterial, makeGround } from './ground'
+import type { CityData } from './province'
 
 export type Building = {
   type: 'Feature'
@@ -23,23 +25,27 @@ export function displayHeight({ levels, area, kind }: Building['properties']) {
 }
 
 export const DETAIL_ZOOM = 16
-export type CityOptions = { buildings: boolean, snow: number, flat: boolean, selected?: number }
+export type CityOptions = { buildings: boolean, trees: boolean, streets: boolean, winter: boolean, snow: number, flat: boolean, selected?: number }
 
 // Uzakta MapLibre blokları, yakında tek bir Three.js ağı çizilir.
-export function cityLayer(view: CityMap, buildings: Building[], options: CityOptions) {
+export function cityLayer(view: CityMap, data: CityData, options: CityOptions) {
   const scene = new Scene()
   const camera = new Camera()
   const material = facadeMaterial()
   const mesh = new Mesh(new BufferGeometry(), material)
-  const trees = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ vertexColors: true, side: DoubleSide }))
-  mesh.frustumCulled = trees.frustumCulled = false
-  scene.add(mesh, trees)
+  const ground = new Mesh(new BufferGeometry(), groundMaterial(view))
+  const trees = createTrees()
+  ground.renderOrder = -1
+  mesh.frustumCulled = ground.frustumCulled = false
+  scene.add(ground, mesh, trees.mesh)
   let renderer: WebGLRenderer
   let origin = MercatorCoordinate.fromLngLat(view.getCenter())
   const local = new Matrix4()
-  let dirty = true
+  let dirty = true, removed = false
+  let frame: { box: ReturnType<CityMap['getBounds']>, zoom: number, time: number } | undefined
 
   function refresh() {
+    if (removed) return
     dirty = true
     view.triggerRepaint()
   }
@@ -48,16 +54,14 @@ export function cityLayer(view: CityMap, buildings: Building[], options: CityOpt
     origin = center
     const scale = center.meterInMercatorCoordinateUnits()
     local.makeScale(scale, scale, scale).setPosition(center.x, center.y, 0)
-    const bounds = view.getBounds()
-    const nearby = buildings.filter(item => {
-      const [lon, lat] = item.geometry.coordinates[0][0]
-      return lon > bounds.getWest() - 0.002 && lon < bounds.getEast() + 0.002 &&
-        lat > bounds.getSouth() - 0.002 && lat < bounds.getNorth() + 0.002
-    })
+    const plot = makeGround(view, origin, data, options, ground.material, refresh)
+    ground.geometry.dispose()
+    ground.geometry = plot.geometry
     mesh.geometry.dispose()
-    mesh.geometry = makeBuildings(nearby, view, origin)
-    trees.geometry.dispose()
-    trees.geometry = makeTrees(view, origin)
+    mesh.visible = options.buildings
+    mesh.geometry = makeBuildings(options.buildings ? plot.buildings : [], view, origin)
+    trees.update(view, origin, plot.trees)
+    frame = { box: plot.box, zoom: view.getZoom(), time: performance.now() }
     dirty = false
   }
 
@@ -86,14 +90,21 @@ export function cityLayer(view: CityMap, buildings: Building[], options: CityOpt
       view.on('sourcedata', onData)
     },
     render(_, args) {
-      if (!options.buildings || options.flat || view.getZoom() < DETAIL_ZOOM) return
-      const center = MercatorCoordinate.fromLngLat(view.getCenter())
-      const moved = Math.hypot(center.x - origin.x, center.y - origin.y)
-      if (dirty || moved > origin.meterInMercatorCoordinateUnits() * 160) rebuild(center)
+      if (options.flat || view.getZoom() < DETAIL_ZOOM) return
+      // Uzun sürükleme ya da tekerlek hareketinde önceki yüzeyin kenarı görünmesin.
+      const zoom = view.getZoom()
+      if (frame && view.isMoving() && performance.now() - frame.time > 180 && frame.box.contains(view.getCenter())) {
+        const box = view.getBounds()
+        if (zoom - frame.zoom > .8 || !frame.box.contains(box.getNorthWest()) || !frame.box.contains(box.getSouthEast())) {
+          rebuild(MercatorCoordinate.fromLngLat(view.getCenter()))
+        }
+      } else if (dirty && !view.isMoving()) rebuild(MercatorCoordinate.fromLngLat(view.getCenter()))
+      if (!ground.geometry.index) return
       camera.projectionMatrix.fromArray(args.defaultProjectionData.mainMatrix).multiply(local)
       material.uniforms.snow.value = options.snow
       material.uniforms.selected.value = options.selected ?? -1
       renderer.resetState()
+      renderer.clearDepth()
       renderer.render(scene, camera)
     },
     onRemove() {
@@ -101,10 +112,13 @@ export function cityLayer(view: CityMap, buildings: Building[], options: CityOpt
       view.off('sourcedata', onData)
       material.dispose()
       mesh.geometry.dispose()
-      trees.geometry.dispose()
-      trees.material.dispose()
+      removed = true
+      ground.material.uniforms.tile.value.dispose()
+      ground.material.dispose()
+      ground.geometry.dispose()
+      trees.dispose()
       renderer.dispose()
     },
   }
-  return { layer, pick }
+  return { layer, pick, refresh }
 }

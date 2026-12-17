@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { Building2, Crosshair, GraduationCap, Layers, MapPin, Minus, Plus, Snowflake, X } from 'lucide-react'
-import { Map, type GeoJSONSource, type StyleSpecification } from 'maplibre-gl'
-import { cityLayer, DETAIL_ZOOM, displayHeight, type Building, type CityOptions } from './cityLayer'
+import { Building2, Crosshair, GraduationCap, Layers, MapPin, Minus, Plus, Snowflake, Trees, X } from 'lucide-react'
+import { Map, type GeoJSONSource } from 'maplibre-gl'
+import { cityLayer, DETAIL_ZOOM, type Building, type CityOptions } from './cityLayer'
 import { cityStreets } from './cityStreets'
-import { showWinter, useRoadInspection, WinterKey } from './WinterLayer'
-import { HospitalInset, siteByBuilding, SiteLabels, SitePicker, university, type Site } from './CityPlaces'
+import { loadProvince, total, visibleBuildings } from './cityData'
+import { style, terrain } from './cityStyle'
+import { bounds, mapAsset, readFeatures, spatialIndex, type Road, type XY } from './province'
+import { roadUrl, showWinter, useRoadInspection, WinterKey } from './WinterLayer'
+import { centers, HospitalInset, siteByBuilding, SiteLabels, SitePicker, university, type Site } from './CityPlaces'
 import './city.css'
 
-const bounds: [number, number, number, number] = [42.01, 38.31, 42.23, 38.54]
 const places: Record<string, [number, number]> = {
   'Bitlis merkez': [42.109, 38.402],
   'Beş Minare': [42.14183, 38.44516],
@@ -18,37 +20,19 @@ const places: Record<string, [number, number]> = {
 }
 const angle = { pitch: 56, bearing: -24 }
 const aerial = { pitch: 0, bearing: 0 }
-const terrain = { source: 'ground', exaggeration: 1 }
-const style: StyleSpecification = {
-  version: 8,
-  sources: {
-    ground: {
-      type: 'raster-dem', encoding: 'terrarium', tileSize: 256, bounds, minzoom: 9, maxzoom: 13,
-      tiles: [location.origin + '/city/terrain/{z}/{x}/{y}.png'], attribution: 'Mapzen Terrain Tiles',
-    },
-    satellite: {
-      type: 'raster', tileSize: 256, maxzoom: 18,
-      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-      attribution: 'Esri, Vantor, Earthstar Geographics, GIS User Community',
-    },
-    streets: {
-      type: 'geojson', data: '/city/streets.geojson',
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap katkıcıları</a>',
-    },
-  },
-  layers: [
-    { id: 'base', type: 'background', paint: { 'background-color': '#26343c' } },
-    { id: 'satellite', type: 'raster', source: 'satellite',
-      paint: { 'raster-brightness-max': 0.86, 'raster-saturation': -0.25 } },
-    ...cityStreets,
-  ],
+const woods: Record<string, XY> = {
+  'Bitlis Merkez': [42.09536, 38.413886], Tatvan: [42.3812343, 38.4767369],
+  Ahlat: [42.2393363, 38.6454679], Adilcevaz: [42.7400941, 38.8031041],
+  Güroymak: [41.97403, 38.5014528], Mutki: [41.7759875, 38.2976893], Hizan: [42.5220278, 38.237112],
 }
 
 export default function CityMap() {
   const canvas = useRef<HTMLDivElement>(null)
-  const options = useRef<CityOptions>({ buildings: true, snow: 0.25, flat: false })
+  const options = useRef<CityOptions>({ buildings: true, trees: true, streets: true, winter: false, snow: 0.25, flat: false })
   const [map, setMap] = useState<Map>()
-  const [count, setCount] = useState(0)
+  const redraw = useRef<() => void>(() => {})
+  const [trees, setTrees] = useState(true)
+  const [district, setDistrict] = useState('Bitlis Merkez')
   const [selected, setSelected] = useState<Building>()
   const [site, setSite] = useState<Site>()
   const [labels, setLabels] = useState(true)
@@ -65,8 +49,8 @@ export default function CityMap() {
     try {
       view = new Map({
         container: canvas.current!, style, center: places['Bitlis merkez'], zoom: 17.3, ...angle,
-        minZoom: 9, maxZoom: 20, attributionControl: { compact: true },
-        maxBounds: [[41.96, 38.28], [42.28, 38.57]],
+        transformRequest: mapAsset, minZoom: 7.5, maxZoom: 20, attributionControl: { compact: true },
+        maxBounds: [[40.4, 37.4], [43.95, 39.6]],
       })
     } catch {
       setWarning('Şehir görünümü açılamadı. Tarayıcının WebGL desteğini kontrol edin.')
@@ -79,16 +63,9 @@ export default function CityMap() {
     view.once('style.load', async () => {
       view.setTerrain(terrain)
       try {
-        const response = await fetch('/city/buildings.geojson', { signal: request.signal })
-        if (!response.ok) throw new Error()
-        const { features }: { features: Building[] } = await response.json()
-        if (request.signal.aborted) return
-        for (const item of features) {
-          item.properties.meters = displayHeight(item.properties)
-          item.properties.group = siteByBuilding.get(item.id)?.group
-        }
+        const data = await loadProvince(view, request.signal)
         view.addSource('buildings', {
-          type: 'geojson', data: { type: 'FeatureCollection', features },
+          type: 'geojson', data: { type: 'FeatureCollection', features: [] },
           attribution: '<a href="https://github.com/microsoft/GlobalMLBuildingFootprints">Microsoft Building Footprints</a>',
         })
         // Zemin izi, yakındaki Three.js binalarını tıklayarak seçmeyi sağlar.
@@ -102,20 +79,30 @@ export default function CityMap() {
           paint: { 'line-color': '#7fe3ff', 'line-width': 3, 'line-dasharray': [3, 2] } })
         view.addLayer({ id: 'outline', type: 'line', source: 'buildings', filter: ['==', ['id'], -1],
           paint: { 'line-color': '#68deff', 'line-width': 4 } })
-        const model = cityLayer(view, features, options.current)
+        const model = cityLayer(view, data, options.current)
         view.addLayer(model.layer)
+        const findBuilding = visibleBuildings(view, data, request.signal, model.refresh,
+          () => setWarning('Bu bölgedeki bina izleri yüklenemedi.'))
+        redraw.current = () => {
+          model.refresh()
+          if (options.current.winter && !data.signals) {
+            readFeatures<Road>(roadUrl, request.signal).then(items => {
+              data.signals = spatialIndex(items)
+              model.refresh()
+            }).catch(() => { if (!request.signal.aborted) setWarning('Kar verisi yüklenemedi.') })
+          }
+        }
         view.on('click', event => {
           const [hit] = view.queryRenderedFeatures(event.point, { layers: ['footprint', 'blocks'] })
           const id = model.pick(event.point) ?? hit?.id
-          setSelected(features.find(item => item.id === id))
+          setSelected(findBuilding(id))
           setSite(typeof id === 'number' ? siteByBuilding.get(id) : undefined)
         })
         view.on('mouseenter', 'footprint', () => { view.getCanvas().style.cursor = 'pointer' })
         view.on('mouseleave', 'footprint', () => { view.getCanvas().style.cursor = '' })
-        setCount(features.length)
         setMap(view)
       } catch {
-        if (!request.signal.aborted) setWarning('Bina katmanı yüklenemedi.')
+        if (!request.signal.aborted) setWarning('Şehir katmanı yüklenemedi.')
       }
     })
     return () => { request.abort(); view.remove() }
@@ -123,18 +110,21 @@ export default function CityMap() {
 
   useEffect(() => {
     if (!map) return
-    Object.assign(options.current, { buildings: show, flat, selected: selected?.id })
+    Object.assign(options.current, { buildings: show, trees, streets, winter, flat })
+    map.setLayoutProperty('satellite', 'visibility', flat ? 'visible' : 'none')
     map.setLayoutProperty('blocks', 'visibility', show && !flat ? 'visible' : 'none')
     map.setLayoutProperty('footprint', 'visibility', show ? 'visible' : 'none')
     map.setPaintProperty('footprint', 'fill-opacity', flat ? 0.32 : 0)
     for (const layer of cityStreets) map.setLayoutProperty(layer.id, 'visibility', streets ? 'visible' : 'none')
     showWinter(map, winter, streets)
-  }, [map, flat, show, streets, selected, winter])
+    redraw.current()
+  }, [map, flat, show, streets, trees, winter])
 
   useRoadInspection(map, winter && streets)
 
   useEffect(() => {
     if (!map) return
+    options.current.selected = selected?.id
     const ids = selected ? [selected.id] : site?.buildings ?? []
     map.setFilter('outline', ['in', ['id'], ['literal', show ? ids : []]])
     const area = map.getSource<GeoJSONSource>('site')
@@ -159,14 +149,25 @@ export default function CityMap() {
   function focusSite(next: Site) {
     if (!map) return
     const [lng, lat] = next.point
+    setDistrict(next.district ?? 'Bitlis Merkez')
     setSite(next)
     setSelected(undefined)
     setLabels(true)
     const wide = map.getCanvas().clientWidth > 850
     const offset = wide && !canvas.current?.closest('.collapsed') ? 152 : 0
-    const zoom = next === university ? 16.4 : next.group === 'Hastane' ? 17.35 : 17.8
-    map.flyTo({ center: [lng, lat], zoom: wide ? zoom : zoom - .8, offset: [offset, 0],
+    const zoom = next === university ? 16.4 : next.group === 'İlçe merkezi' ? 16.75 : next.group === 'Köy' ? 16.9 : 17.35
+    map.flyTo({ center: [lng, lat], zoom: wide ? zoom : Math.max(16.1, zoom - .65), offset: [offset, 0],
       ...(flat ? aerial : angle), duration: 1150 })
+  }
+
+  function visitWoods() {
+    setSite(undefined)
+    setSelected(undefined)
+    setTrees(true)
+    if (flat) switchView(false)
+    // Mutki’de sırtın arkasındaki yolu görebilmek için karşı yamaçtan bak.
+    const camera = district === 'Mutki' ? { pitch: 40, bearing: 148 } : { pitch: 48, bearing: -24 }
+    map?.flyTo({ center: woods[district], zoom: 17.85, ...camera, duration: 1150 })
   }
 
   function visit(name?: string) {
@@ -174,10 +175,9 @@ export default function CityMap() {
     if (name === 'Rahva kampüs') return focusSite(university)
     setSelected(undefined)
     setSite(undefined)
+    if (name) setDistrict('Bitlis Merkez')
     if (name) map.flyTo({ center: places[name], zoom: 17.3, ...(flat ? aerial : angle), duration: 1050 })
     else {
-      setFlat(true)
-      map.setTerrain(null)
       map.fitBounds(bounds, { padding: { left: map.getCanvas().clientWidth > 850 ? 405 : 28,
         top: 76, right: 68, bottom: 42 }, duration: 900, ...aerial })
     }
@@ -200,8 +200,8 @@ export default function CityMap() {
       </div>
     </section>
     <aside>
-      <div className="heading"><h1>Şehir modeli</h1><small>{count ? count.toLocaleString('tr-TR') + ' bina izi' : 'Yükleniyor…'}</small></div>
-      <p>Bitlis merkez ve Rahva · Gerçek bina izleri ve yol çizgileri. Yükseklik ve cepheler temsilidir.</p>
+      <div className="heading"><h1>Şehir modeli</h1><small>{map ? total.toLocaleString('tr-TR') + ' bina izi' : 'Yükleniyor…'}</small></div>
+      <p>7 ilçe · 356 köy · 6.449 yol kesimi. Kat bilgisi eksikse yükseklik tahmin edilir.</p>
       <div className="levels">
         <button aria-pressed={flat} onClick={() => switchView(true)}>2D uydu</button>
         <button aria-pressed={!flat} onClick={() => switchView(false)}>3D arazi</button>
@@ -212,7 +212,7 @@ export default function CityMap() {
           <h2><Building2 size={16}/>{site?.name || info?.name || 'Bina bilgisi'}</h2>
           <button title="Seçimi kaldır" onClick={() => { setSelected(undefined); setSite(undefined) }}><X size={16}/></button>
         </div>
-        {site && <small>{site.group} · {site.point[1].toFixed(5)}° K, {site.point[0].toFixed(5)}° D
+        {site && <small>{site.group} · {site.district && site.district + ' · '} {site.point[1].toFixed(5)}° K, {site.point[0].toFixed(5)}° D
           {site.outline && ' · Yerleşke sınırı'}</small>}
         {info && <>
           <div className="metrics">
@@ -227,22 +227,32 @@ export default function CityMap() {
         </div>}
       </article>}
       <div className="heading">
-        <h2><MapPin size={16}/>Konumlar</h2>
-        <button onClick={() => visit()}>Tüm alan</button>
+        <h2><MapPin size={16}/>İlçeler</h2>
+        <button onClick={() => visit()}>Tüm il</button>
       </div>
-      <div className="city-places">
-        {Object.keys(places).map(name => <button key={name} onClick={() => visit(name)}>{name}</button>)}
+      <div className="city-places districts">
+        {centers.map(item => <button key={item.osm} aria-pressed={district === item.district}
+          onClick={() => focusSite(item)}>{item.name === 'Bitlis' ? 'Merkez' : item.name}</button>)}
+        <button className="woods" onClick={visitWoods}><Trees size={15}/>Orman</button>
       </div>
+      <small className="help">{district} · Orman yolunu görmek için Orman’a dokun.</small>
+      <details>
+        <summary>Merkez ve Rahva</summary>
+        <div className="city-places">
+          {Object.keys(places).map(name => <button key={name} onClick={() => visit(name)}>{name}</button>)}
+        </div>
+      </details>
       <h2><Layers size={16}/>Harita katmanları</h2>
       <label>Yer adları<input type="checkbox" checked={labels} onChange={() => setLabels(!labels)}/></label>
       <label>Bina izleri<input type="checkbox" checked={show} onChange={() => { setShow(!show); setSelected(undefined) }}/></label>
       <label>Yol ağı<input type="checkbox" checked={streets} onChange={() => setStreets(!streets)}/></label>
-      <label>Uydu kar örtüsü · 9 Kas 2026<input type="checkbox" checked={winter} onChange={() => setWinter(!winter)}/></label>
-      {winter && <p className="help">20 m piksellerdeki kar, yolun kapandığını göstermez. Binalar ve çatılar ayrı modeldir.</p>}
+      <label>Ağaçlar ve ormanlar<input type="checkbox" checked={trees} onChange={() => setTrees(!trees)} disabled={flat}/></label>
+      <label>Kar örtüsü · Merkez ve Rahva<input type="checkbox" checked={winter} onChange={() => setWinter(!winter)}/></label>
+      {winter && <p className="help">9 Kasım 2026 · Yakın planda yol renkleri kar gözlemini gösterir. 20 m piksellerdeki kar, yolun kapandığını göstermez. Binalar ve çatılar ayrı modeldir.</p>}
       <label htmlFor="roof-snow"><Snowflake size={16}/>Çatılarda kar <output>%{snow}</output></label>
       <input id="roof-snow" type="range" min="0" max="100" step="5" value={snow}
         disabled={flat || !show} onChange={e => setSnow(Number(e.target.value))} />
-      <p className="help">Binaya tıklayarak kaynağı ve alanını gör. Çatı karı görsel bir ayardır. Uydu gözlemleri Kar arşivi ekranında.</p>
+      <p className="help">Yaklaşınca 3D ağaçlar görünür. 267 ağaç kayıtlıdır. Diğerleri ağaçlık alanlarda temsili olarak yerleştirilir. Çatı karı görsel bir ayardır.</p>
     </aside>
   </main>
 }

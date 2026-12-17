@@ -5,7 +5,7 @@ Bitlis’te yol kapanmalarının köylerin hastaneye erişimini nasıl etkiledi�
 | Ekran | Veri ve kullanım |
 | --- | --- |
 | [Modül 1](http://127.0.0.1:8000/#modul1) | Jürinin sağladığı JSON dosyaları, SQLite kayıtları, durum geçmişi ve geçici kar senaryosu |
-| [3D Bitlis](http://127.0.0.1:8000/#sehir) | Bitlis merkez ve Rahva’da arazi, binalar, hastaneler ve yollar |
+| [3D Bitlis](http://127.0.0.1:8000/#sehir) | Yedi ilçede arazi, yollar, binalar, hastaneler ve ormanlar |
 | [Kar arşivi → Yol görüntüsü](http://127.0.0.1:8000/#uydu) | İki Sentinel-2B çekiminde aynı konum ve yol çevresindeki kar |
 | [Kar arşivi → Aylara göre](http://127.0.0.1:8000/#aylar) | 2023–2025 kar örtüsü, kar yağışlı gün tahmini ve ayrı saha haberleri |
 | [İlçe ağı](http://127.0.0.1:8000/#ilce) | Yedi örnek güzergâhta kapanma denemesi |
@@ -61,9 +61,13 @@ Obsidian’da **Klasörü kasa olarak aç** ile [Mimari](Mimari/) klasörünü s
 
 ## 3D Bitlis
 
-[Şehir görünümünde](http://127.0.0.1:8000/#sehir) gerçek konumlara dayalı 8.904 bina izi, 899 yol kesimi ve 91 kayıtlı yer bulunur. Hastane kısayollarıyla Bitlis ve Tatvan yerleşkelerine gidin. **BEÜ** kampüse odaklanır. Aramada **diş sağlığı**, **eczane** veya **Bitlis Kalesi** deneyin. Çatıya, cepheye veya bina izine tıklayıp kaynağı ve yaklaşık alanı görün.
+[Şehir görünümünde](http://127.0.0.1:8000/#sehir) **Tüm il** ile Bitlis’in yedi ilçesine bakın. Bir ilçe seçip **Orman** düğmesine basarak o ilçedeki bir orman yoluna gidin. Aramada **Hizan köy**, **Tatvan hastane** veya **Bitlis Kalesi** deneyin. **BEÜ** Rahva yerleşkesini açar. Binayı seçerek kaynağını ve yaklaşık taban alanını görebilirsiniz.
 
-**Uydu kar örtüsü** 9 Kasım görüntüsünü ve yol çevresindeki gözlemleri açar. **Çatılarda kar** yalnızca görsel bir ayardır. Arazi ve geometriler yereldir. Ayrıntılı Esri altlığı internet gerektirir. Binaların yükseklikleri ve cepheleri temsilidir. Kapsam kent merkezi ve Rahva çevresidir. [Kaynaklar, lisanslar ve kapsam](shared/data/real/city/README.md).
+- [İl verileri ve lisanslar](shared/data/real/province/README.md) 87.982 bina izi, 6.449 yol kesimi ve 665 aranabilir konum içerir. Kaynaklarda 356 köy ve 79 isimli mezra bulunur. Kapsam eksik olabilir. 119 yapıda kat sayısı kayıtlıdır. Diğer yükseklikler, cepheler, yol genişlikleri ve şeritler temsilidir.
+- **3D arazi** yerel yükseklik ve arazi örtüsü verisini kullanır. Yakın planda 267 kayıtlı ağaç konumu korunur. Ağaçlık alanlara ve parklara ek ağaçlar temsili yerleştirilir. **2D uydu** ve hastane önizlemesi için internet gerekir.
+- **Kar örtüsü** Merkez ve Rahva çevresindeki 9 Kasım 2026 gözlemidir. Yakın planda yol renklerini, uzak planda ve 2D’de uydu görüntüsünü gösterir. **Çatılarda kar** görsel bir ayardır.
+
+[Çizim kodu](frontend/src/ground.ts) yakın planda asfalt, kaldırım ve şeritleri tek bir dokuya çizer. Bu doku yükseklik örneklerinden oluşan tek yüzeye yerleşir. 71 bina dosyasından yalnızca ekrana denk gelenler ve gerektiğinde [merkez verisi](shared/data/real/city/README.md) yüklenir. Görüş alanı değiştiğinde maliyet yol, arazi ve yüklü bina sınırlarının sayısı, kesişen geometrilerin köşe sayısı ve taranan ağaç adaylarıyla doğrusal artar.
 
 ## Kar arşivi
 

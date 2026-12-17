@@ -50,3 +50,16 @@
 .city .winter-key { top: 76px; width: 187px }
 .winter-key a { color: var(--accent); display: inline-block; margin-top: 8px }
 @media(max-width: 850px) { .city .winter-key { top: 8px; width: auto } }
+.city .districts { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin: 8px 0 }
+.city .districts button { font-size: 12px; padding: 10px 2px }
+.city .districts [aria-pressed=true] { background: #65caff24; color: #a0eaff; border-color: #65caff91 }
+.city .woods, .city .woods svg { color: #8ce9bf }
+.city .woods { gap: 4px; background: #4bad8520 }
+.city aside details { font-size: 13px; margin-top: 10px }
+.city aside summary { cursor: pointer; color: var(--muted) }
+.city .heading:has(+.districts) { margin-top: 12px }
+@media (max-width: 370px) { .city .districts { grid-template-columns: 1fr 1fr } }
+.city .maplibregl-ctrl-attrib { font-size: 11px; line-height: 1.45 }
+@media (min-width: 851px) {
+  .city .maplibregl-ctrl-attrib { max-width: calc(100vw - 414px) }
+}
