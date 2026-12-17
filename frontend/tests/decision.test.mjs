@@ -16,6 +16,14 @@ test('Turkish suffixes and all 23 places, 24 hours and both vehicle classes',()=
   assert.equal(ask('tasliyamac saat 7 ambulans').kaynak,'K06')
 })
 
+test('offline fallback handles written Turkish hours and rejects fractions',()=>{
+  assert.equal(ask('Sabah saat onda Taşlıyamaç köyünden bir ambulans çıkacak').saat,'10:00')
+  assert.equal(ask('K06 akşam yedide ambulans').saat,'19:00')
+  assert.equal(ask('K06 saat yirmi üçte ambulans').saat,'23:00')
+  assert.equal(ask('K06 gece on ikide ambulans').saat,'00:00')
+  assert.throws(()=>ask('K06 saat on buçukta ambulans'),QuestionError)
+})
+
 test('rejects ambiguous or missing inputs instead of inventing defaults',()=>{
   for(const q of ['K06 ambulans','K06 saat 11','K06 24:00 ambulans','K06 04:30 ambulans','K06 K09 10:00 ambulans',
     'K06 saat 10 ve saat 11 ambulans','K06 saat 7 standart mı ambulans mı','Bilinmeyen saat 10 ambulans'])

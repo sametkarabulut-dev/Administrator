@@ -73,7 +73,7 @@ export default function AgentPanel() {
           <div className="decision">
             <small>{source?.ad} · {result.saat} · {result.arac}</small>
             <b>{result.cevap}</b>
-            <small>{demo?'Tarayıcıda hesaplandı':request.initial?'Örnek rota':result.model} · Hava {result.hava_verisi}</small>
+            <small>{demo?'Tarayıcıda hesaplandı · 15 Ocak 2027':(request.initial?'Örnek rota':result.model)+' · Hava '+result.hava_verisi}</small>
           </div>
           <p className="hint">3D rota temsilidir. Noktalı çizgiler senaryo noktalarını yol ağına bağlar.</p>
           <h2>Rota gerekçesi</h2>
