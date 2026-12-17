@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 
 from .access import unreachable
+from .risk import router as risk_router
 from .roads import router
 from .snow import analyze
 from .store import snapshot
@@ -14,6 +15,7 @@ network = json.loads((ROOT / "shared/data/real/bitlis.json").read_text(encoding=
 road_ids = {road["id"] for road in network["roads"]}
 app = FastAPI(title="Kış Kalkanı | Bitlis")
 app.include_router(router)
+app.include_router(risk_router)
 
 
 @app.get("/api/snow")
