@@ -113,6 +113,10 @@ Obsidian’da **Klasörü kasa olarak aç** ile [Mimari](Mimari/) klasörünü s
 
 ## 3D Bitlis
 
+**Kapalı yolları göster** seçilen saatte Modül 2’nin kapalı saydığı bağlantıları kırmızı çizer. Çizgiyi veya liste satırını seçtiğinizde harita iki uca yaklaşır. Yarışma dosyalarında yalnızca uç koordinatları bulunduğu için çizgi şematiktir.
+
+**Bu bölgede sokak kapanışı dene** haritanın merkezine yakın bir OpenStreetMap yolunun kıvrımlarını izler. Bir ilçe merkezi seçip beş adede kadar yakın yol kesimini karşılaştırabilirsiniz. Bu görsel deneme gerçek kapanış bilgisi sağlamaz ve SQLite kayıtlarını değiştirmez.
+
 [Şehir görünümünde](http://127.0.0.1:8000/#sehir) **Tüm ili göster** ile Bitlis’in yedi ilçesine bakın. **İlçe merkezleri ve diğer yerler** bölümünü açıp bir ilçe seçin. İlçe adının yazdığı yeşil düğme ile orman yoluna gidin. Aramada **Hizan köy**, **Tatvan hastane** veya **Bitlis Kalesi** deneyin. **BEÜ** Rahva yerleşkesini açar. Binayı seçerek kaynağını ve yaklaşık taban alanını görebilirsiniz.
 
 - [İl verileri ve lisanslar](shared/data/real/province/README.md) 87.982 bina izi, 6.449 yol kesimi ve 665 aranabilir konum içerir. Kaynaklarda 356 köy ve 79 isimli mezra bulunur. Kapsam eksik olabilir. 119 yapıda kat sayısı kayıtlıdır. Diğer yükseklikler, cepheler, yol genişlikleri ve şeritler temsilidir.
