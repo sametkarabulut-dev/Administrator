@@ -64,13 +64,13 @@ export function SitePicker({ onPick }: Pick) {
   return <>
     <div className="site-search">
       <Search size={16}/>
-      <input type="search" aria-label="Yer, ilçe veya tür ara" placeholder="İlçe, köy, hastane ara…"
+      <input type="search" aria-label="Yer, ilçe veya tür ara" placeholder="İlçe, köy veya hastane adı yazın"
         value={term} onChange={e => setTerm(e.target.value)}
         onKeyDown={e => {
           if (e.key === 'Enter' && term.trim() && filtered.length) pick(filtered[0].site)
           if (e.key === 'Escape') setTerm('')
         }}/>
-      <small>{filtered.length} yer</small>
+      {term.trim() && <small>{filtered.length} sonuç</small>}
     </div>
     {term.trim() ? <div className="site-results">
       {filtered.map(({ site, text }) => <button key={site.osm} onClick={() => pick(site)}>

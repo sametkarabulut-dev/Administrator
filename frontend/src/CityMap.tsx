@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Building2, Crosshair, GraduationCap, Layers, MapPin, Minus, Plus, Snowflake, Trees, X } from 'lucide-react'
+import { Building2, ChevronDown, Route, Waypoints, Satellite, Crosshair, GraduationCap, Layers, MapPin, Minus, Plus, Snowflake, Trees, X } from 'lucide-react'
 import { Map, type GeoJSONSource } from 'maplibre-gl'
 import { cityLayer, DETAIL_ZOOM, type Building, type CityOptions } from './cityLayer'
 import { cityStreets } from './cityStreets'
@@ -33,6 +33,7 @@ export default function CityMap() {
   const redraw = useRef<() => void>(() => {})
   const [trees, setTrees] = useState(true)
   const [district, setDistrict] = useState('Bitlis Merkez')
+  const [overview, setOverview] = useState(false)
   const [selected, setSelected] = useState<Building>()
   const [site, setSite] = useState<Site>()
   const [labels, setLabels] = useState(true)
@@ -139,8 +140,13 @@ export default function CityMap() {
     map?.triggerRepaint()
   }, [map, snow])
 
+  function revealMap() {
+    if (window.innerWidth <= 850) window.scrollTo(0, 0)
+  }
+
   function switchView(next: boolean) {
     if (!map) return
+    revealMap()
     setFlat(next)
     map.setTerrain(next ? null : terrain)
     map.easeTo({ ...(next ? aerial : angle), duration: 500 })
@@ -148,6 +154,8 @@ export default function CityMap() {
 
   function focusSite(next: Site) {
     if (!map) return
+    revealMap()
+    setOverview(false)
     const [lng, lat] = next.point
     setDistrict(next.district ?? 'Bitlis Merkez')
     setSite(next)
@@ -161,6 +169,7 @@ export default function CityMap() {
   }
 
   function visitWoods() {
+    revealMap()
     setSite(undefined)
     setSelected(undefined)
     setTrees(true)
@@ -172,6 +181,8 @@ export default function CityMap() {
 
   function visit(name?: string) {
     if (!map) return
+    revealMap()
+    setOverview(!name)
     if (name === 'Rahva kampüs') return focusSite(university)
     setSelected(undefined)
     setSite(undefined)
@@ -200,12 +211,17 @@ export default function CityMap() {
       </div>
     </section>
     <aside>
-      <div className="heading"><h1>Şehir modeli</h1><small>{map ? total.toLocaleString('tr-TR') + ' bina izi' : 'Yükleniyor…'}</small></div>
-      <p>7 ilçe · 356 köy · 6.449 yol kesimi. Kat bilgisi eksikse yükseklik tahmin edilir.</p>
-      <div className="levels">
-        <button aria-pressed={flat} onClick={() => switchView(true)}>2D uydu</button>
-        <button aria-pressed={!flat} onClick={() => switchView(false)}>3D arazi</button>
+      <h1>Ne yapmak istiyorsunuz?</h1>
+      <div className="city-actions">
+        <a href="#modul2"><Route/><span>Hastane rotası bul<small>Başlangıç, araç ve saat seçin</small></span></a>
+        <a href="#modul1/yollar"><Waypoints/><span>Yol durumlarını yönet<small>Yolları filtreleyin, bir yol seçip güncelleyin</small></span></a>
+        <a href="#uydu"><Satellite/><span>Kar örtüsünü incele<small>Uydu görüntülerini karşılaştırın</small></span></a>
       </div>
+      <div className="heading">
+        <h2><MapPin size={17}/>Haritada yer bul</h2>
+        {map ? <button onClick={() => visit()}>Tüm ili göster</button> : <small role="status">Yükleniyor…</small>}
+      </div>
+      <fieldset className="city-controls" disabled={!map}>
       <SitePicker onPick={focusSite}/>
       {(site || info) && <article className="site-info" aria-live="polite">
         <div className="heading">
@@ -226,33 +242,44 @@ export default function CityMap() {
           {site.url && <a href={site.url} target="_blank" rel="noreferrer">Kurum sayfası ↗</a>}
         </div>}
       </article>}
-      <div className="heading">
-        <h2><MapPin size={16}/>İlçeler</h2>
-        <button onClick={() => visit()}>Tüm il</button>
-      </div>
-      <div className="city-places districts">
-        {centers.map(item => <button key={item.osm} aria-pressed={district === item.district}
-          onClick={() => focusSite(item)}>{item.name === 'Bitlis' ? 'Merkez' : item.name}</button>)}
-        <button className="woods" onClick={visitWoods}><Trees size={15}/>Orman</button>
-      </div>
-      <small className="help">{district} · Orman yolunu görmek için Orman’a dokun.</small>
       <details>
-        <summary>Merkez ve Rahva</summary>
+        <summary>İlçe merkezleri ve diğer yerler<ChevronDown size={16}/></summary>
+        <div className="city-places districts">
+          {centers.map(item => <button key={item.osm} aria-pressed={!overview && district === item.district}
+            onClick={() => focusSite(item)}>{item.name === 'Bitlis' ? 'Merkez' : item.name}</button>)}
+        </div>
+        {!overview && <button className="woods" onClick={visitWoods}><Trees size={16}/>{district} orman yoluna git</button>}
+        {overview && <p className="help">Orman yolunu görmek için bir ilçe seçin.</p>}
+        <h3>Merkez ve Rahva</h3>
         <div className="city-places">
           {Object.keys(places).map(name => <button key={name} onClick={() => visit(name)}>{name}</button>)}
         </div>
       </details>
-      <h2><Layers size={16}/>Harita katmanları</h2>
-      <label>Yer adları<input type="checkbox" checked={labels} onChange={() => setLabels(!labels)}/></label>
-      <label>Bina izleri<input type="checkbox" checked={show} onChange={() => { setShow(!show); setSelected(undefined) }}/></label>
-      <label>Yol ağı<input type="checkbox" checked={streets} onChange={() => setStreets(!streets)}/></label>
-      <label>Ağaçlar ve ormanlar<input type="checkbox" checked={trees} onChange={() => setTrees(!trees)} disabled={flat}/></label>
-      <label>Kar örtüsü · Merkez ve Rahva<input type="checkbox" checked={winter} onChange={() => setWinter(!winter)}/></label>
-      {winter && <p className="help">9 Kasım 2026 · Yakın planda yol renkleri kar gözlemini gösterir. 20 m piksellerdeki kar, yolun kapandığını göstermez. Binalar ve çatılar ayrı modeldir.</p>}
-      <label htmlFor="roof-snow"><Snowflake size={16}/>Çatılarda kar <output>%{snow}</output></label>
-      <input id="roof-snow" type="range" min="0" max="100" step="5" value={snow}
-        disabled={flat || !show} onChange={e => setSnow(Number(e.target.value))} />
-      <p className="help">Yaklaşınca 3D ağaçlar görünür. 267 ağaç kayıtlıdır. Diğerleri ağaçlık alanlarda temsili olarak yerleştirilir. Çatı karı görsel bir ayardır.</p>
+      <h2>Harita görünümü</h2>
+      <div className="levels">
+        <button aria-pressed={!flat} onClick={() => switchView(false)}>3D arazi</button>
+        <button aria-pressed={flat} onClick={() => switchView(true)}>Uydu görüntüsü</button>
+      </div>
+      <details>
+        <summary><Layers size={16}/>Haritada neler görünsün?<ChevronDown size={16}/></summary>
+        <label>Yer adları<input type="checkbox" checked={labels} onChange={() => setLabels(!labels)}/></label>
+        <label>Binalar<input type="checkbox" checked={show} onChange={() => { setShow(!show); setSelected(undefined) }}/></label>
+        <label>Yollar<input type="checkbox" checked={streets} onChange={() => setStreets(!streets)}/></label>
+        {!flat && <label>Ağaçlar ve ormanlar<input type="checkbox" checked={trees} onChange={() => setTrees(!trees)}/></label>}
+        <label>Kar örtüsü · Merkez ve Rahva<input type="checkbox" checked={winter} onChange={() => setWinter(!winter)}/></label>
+        {winter && <p className="help">9 Kasım 2026 · Kar örtüsü yolun kapandığını kanıtlamaz. {!streets && 'Yol renklerini görmek için Yollar seçeneğini açın.'}</p>}
+        {!flat && show && <>
+          <label htmlFor="roof-snow"><Snowflake size={16}/>Çatı karı (görsel)<output>%{snow}</output></label>
+          <input id="roof-snow" type="range" min="0" max="100" step="5" value={snow}
+            onChange={e => setSnow(Number(e.target.value))} />
+        </>}
+      </details>
+      </fieldset>
+      <details>
+        <summary>Harita verileri<ChevronDown size={16}/></summary>
+        <p>7 ilçe · 356 köy · 6.449 yol kesimi · {total.toLocaleString('tr-TR')} bina izi.</p>
+        <p>Kat bilgisi eksikse bina yüksekliği tahmin edilir. 267 ağacın konumu kayıtlıdır. Diğer ağaçlar ormanlık alanlarda temsili olarak gösterilir.</p>
+      </details>
     </aside>
   </main>
 }

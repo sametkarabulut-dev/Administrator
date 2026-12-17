@@ -55,9 +55,37 @@
 .city .districts [aria-pressed=true] { background: #65caff24; color: #a0eaff; border-color: #65caff91 }
 .city .woods, .city .woods svg { color: #8ce9bf }
 .city .woods { gap: 4px; background: #4bad8520 }
-.city aside details { font-size: 13px; margin-top: 10px }
-.city aside summary { cursor: pointer; color: var(--muted) }
-.city .heading:has(+.districts) { margin-top: 12px }
+.city aside h1 { font-size: 17px }
+.city .city-actions { margin: 12px 0 14px; display: grid; gap: 7px }
+.city-actions a { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; padding: 10px 12px; border-radius: 10px; background: #ffffff06; border: 1px solid var(--line); font-weight: 650 }
+.city-actions a:first-child { border-color: #65caff70; background: #65caff12 }
+.city-actions a:hover { border-color: var(--accent); background: #65caff20 }
+.city-actions svg { width: 21px; flex: none }
+.city-actions a:nth-child(2) svg { color: var(--green) }
+.city-actions a:nth-child(3) svg { color: #ffc674 }
+.city-actions small { display: block; color: var(--muted); font-size: 12px; font-weight: 450; margin-top: 2px }
+.city-controls { padding: 0; border: 0; margin: 6px 0 0; min-width: 0 }
+.city-controls:disabled { opacity: .6 }
+.city .site-search input { font-size: 14px }
+.city .site-search input::placeholder { color: #b7bfc1 }
+.city .site-search:focus-within { border-color: var(--accent) }
+.city aside details { border-top: 1px solid var(--line); font-size: 14px }
+.city .quick, .city .site-results { margin-bottom: 12px }
+.city aside summary { display: flex; align-items: center; gap: 8px; font-weight: 550; padding: 12px 0 }
+.city aside summary::-webkit-details-marker { display: none }
+.city aside summary svg:last-child { margin-left: auto }
+.city aside details[open] summary svg:last-child { transform: rotate(180deg) }
+.city aside details[open] { padding-bottom: 10px }
+.city aside h3 { margin: 14px 0 6px; font-size: 14px }
+.city .woods { width: 100% }
+.city-controls > h2 { margin: 4px 0 8px; font-size: 14px }
+.city .districts button:last-child { grid-column: span 2 }
+@media(max-width: 850px) {
+  .city .site-search input { font-size: 16px }
+  .city .city-actions { margin: 8px 0 }
+  .city-actions a { padding: 8px 10px }
+}
+
 @media (max-width: 370px) { .city .districts { grid-template-columns: 1fr 1fr } }
 .city .maplibregl-ctrl-attrib { font-size: 11px; line-height: 1.45 }
 @media (min-width: 851px) {
