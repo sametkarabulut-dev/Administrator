@@ -1,17 +1,46 @@
 import { useEffect, useState } from 'react'
 import { LngLatBounds, type Map } from 'maplibre-gl'
 import { ClosureLines, type Segment } from './CityClosures'
-import type { StreetImpact } from './streetGraph'
+import type { Access, StreetImpact } from './streetGraph'
 
 const fmt = (n:number) => Math.round(n).toLocaleString('tr-TR')
 const length = (meters:number) => meters < 1000 ? fmt(meters)+' m' :
   (meters/1000).toLocaleString('tr-TR',{maximumFractionDigits:2})+' km'
 const people = (n:number) => n > 0 && n < 1 ? '<1' : fmt(n)
 
+type Mode = 'before'|'after'|'local'|'detour'
+
+// Strip the shared approach and the identical final stretch to reveal the diversion.
+function diversion(item:Access | undefined) {
+  if (!item?.after) return []
+  const a=item.before.points, b=item.after.points
+  let left=0, right=0
+  const limit=Math.min(a.length,b.length)
+  while (left+1<limit && a[left+1]===b[left+1]) left++
+  while (a.at(-1)===b.at(-1) && right+left+1<limit && a[a.length-2-right]===b[b.length-2-right]) right++
+  return b.slice(left,b.length-right)
+}
+
+export function fitStreet(map:Map,trial:Segment,item?:Access,next:Mode='local') {
+  const box = new LngLatBounds()
+  for (const p of trial.points) box.extend(p)
+  if (item && next==='detour') {
+    for (const p of diversion(item)) box.extend(p)
+  } else if (item && next!=='local') {
+    for (const p of item.before.points) box.extend(p)
+    for (const p of item.after?.points ?? []) box.extend(p)
+  }
+  const wide = map.getCanvas().clientWidth>850
+  map.stop()
+  map.fitBounds(box,{padding:{left:wide?460:66,right:wide?150:82,top:wide?116:57,bottom:wide?215:248},
+    pitch:0,bearing:0,duration:0,maxZoom:18.5})
+  if (!wide) window.scrollTo(0,0)
+}
+
 export function useStreetEffect(map:Map | undefined, trial:Segment | undefined, end:()=>void) {
   const [result,setResult] = useState<{line:Segment, impact:StreetImpact|null}>()
   const [index,setIndex] = useState(0)
-  const [display,setMode] = useState<'before'|'after'|'local'|'detour'>('local')
+  const [display,setMode] = useState<Mode>('local')
   const [worker,setWorker] = useState<Worker>()
   const running = Boolean(trial)
   useEffect(() => {
@@ -21,7 +50,7 @@ export function useStreetEffect(map:Map | undefined, trial:Segment | undefined, 
     return () => { w.terminate(); setWorker(undefined); setResult(undefined) }
   },[running])
   useEffect(() => {
-    if (!trial || !worker) return
+    if (!trial || !worker || !map) return
     let active = true
     setMode('local')
     setIndex(0)
@@ -30,60 +59,53 @@ export function useStreetEffect(map:Map | undefined, trial:Segment | undefined, 
       if (!active || data.id !== trial.id) return
       const impact:StreetImpact|null = data.impact
       const first = impact?.examples.findIndex(p => p.after && p.after.meters > p.before.meters+.01) ?? -1
-      setIndex(Math.max(0,first))
+      const lost = impact?.examples.findIndex(p => !p.after) ?? -1
+      setIndex(first >= 0 ? first : Math.max(0,lost))
+      if (first >= 0) {
+        setMode('detour')
+        fitStreet(map,trial,impact?.examples[first],'detour')
+      }
       setResult({line:trial,impact})
     }
     worker.onerror = () => { if (active) setResult({line:trial,impact:null}) }
     worker.postMessage({id:trial.id,points:trial.points})
     return () => {active=false}
-  },[trial,worker])
+  },[trial,worker,map])
 
   if (!trial || !map) return {}
   const impact = result?.line===trial ? result.impact : undefined
   const place = impact?.examples[index]
   const mode = place ? display : 'local'
   const route = mode==='local' ? undefined : place?.[mode==='detour'?'after':mode]
-  // Strip the shared approach and the identical final stretch to reveal the diversion.
-  function diversion(item:typeof place) {
-    if (!item?.after) return []
-    const a=item.before.points, b=item.after.points
-    let left=0, right=0
-    const limit=Math.min(a.length,b.length)
-    while (left+1<limit && a[left+1]===b[left+1]) left++
-    while (right+left+1<limit && a[a.length-2-right]===b[b.length-2-right]) right++
-    return b.slice(left,b.length-right)
-  }
   const delta = place?.after ? place.after.meters - place.before.meters : 0
   const note = !place ? 'Başlangıç için bağlı yol bulunamadı' : !place.after ? 'Hastane bağlantısı kesildi' :
-    delta > .01 ? '+'+length(delta)+' ek yol' : 'Mesafe değişmedi'
+    delta > .01 ? length(delta)+' uzadı' : 'Mesafe değişmedi'
   function show(next:typeof mode, i=index) {
     if (!map || !trial) return
     setIndex(i)
     setMode(next)
     const item = impact?.examples[i]
-    const box = new LngLatBounds()
-    for (const p of trial.points) box.extend(p)
-    if (item && next==='detour') {
-      for (const p of diversion(item)) box.extend(p)
-    } else if (item && next!=='local') {
-      for (const p of item.before.points) box.extend(p)
-      for (const p of item.after?.points ?? []) box.extend(p)
-    }
-    const wide = map.getCanvas().clientWidth>850
-    map.fitBounds(box,{padding:{left:wide?460:66,right:wide?150:82,top:wide?116:68,bottom:wide?155:166},
-      pitch:0,bearing:0,duration:600,maxZoom:18.5})
-    if (!wide) window.scrollTo(0,0)
+    fitStreet(map,trial,item,next)
   }
   const overlay = <>
     {mode!=='before' && <ClosureLines map={map} lines={[trial]} selected={trial.id} hideLabels={mode!=='local'}/>}
     {route && <ClosureLines map={map} lines={[{id:'route',points:mode==='detour'?diversion(place):route.points,names:mode==='detour'?['Ayrım','Bağlantı']:['Çıkış','Hastane']}]} selected="route" route/>}
-    <div className="closure-key" aria-live="polite">
-      <b>{mode==='local' ? trial.id : mode==='detour' ? 'Alternatif güzergâh' : mode==='before' ? 'Önce · '+length(place!.before.meters) : 'Sonra · '+(route ? length(route.meters) : 'Rota yok')}</b>
-      <small>{!impact ? impact===null?'Analiz yüklenemedi':'Hastane yolları hesaplanıyor…' :
-        mode==='local' ? '2020 tahmini · '+people(impact.cutPopulation)+' kişi erişimsiz · '+people(impact.delayedPopulation)+' kişinin yolu uzadı' : note}</small>
-      <button onClick={() => mode==='local' && place ? show(delta>.01?'detour':'after') : mode!=='local' ? show('local') : end()}>
-        {mode==='local' ? place?(delta>.01?'Alternatif yolu gör':'Hastane rotasını gör'):'Denemeyi bitir' : 'Sokağa dön'}
-      </button>
+    <div className="closure-key street-summary" role="status">
+      <small>{trial.id} · Simülasyon</small>
+      {!impact ? <b>{impact===null?'Analiz yüklenemedi':'Hastane yolları hesaplanıyor…'}</b> : <>
+        <b>{place?.after ? 'Hastane yolu · '+note : note}</b>
+        {place && <span>{place.name} · {length(place.before.meters)} → {place.after ? length(place.after.meters) : 'Ulaşılamaz'}</span>}
+        <small>{people(impact.cutPopulation)} kişi erişimsiz · {people(impact.delayedPopulation)} kişinin yolu uzadı (2020 tahmini)</small>
+        <div>
+          {mode!=='before' && <span className="closed-dot">Kapalı kesim</span>}
+          {route && <span className="route-dot">{mode==='detour'?'Alternatif yol':mode==='before'?'Önceki rota':'Yeni rota'}</span>}
+        </div>
+        <div>
+          {place && <button onClick={()=>show(mode==='before'?'after':'before')}>{mode==='before'?'Sonraki rotayı gör':'Önceki rotayı gör'}</button>}
+          {delta>.01 && <button onClick={()=>show(mode==='detour'?'local':'detour')}>{mode==='detour'?'Sokağa dön':'Alternatif yolu gör'}</button>}
+          <button onClick={end}>Bitir</button>
+        </div>
+      </>}
     </div>
   </>
   const panel = <div className="street-result">

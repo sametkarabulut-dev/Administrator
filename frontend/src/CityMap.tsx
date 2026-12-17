@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Building2, ChevronDown, Route, Waypoints, Satellite, Crosshair, GraduationCap, Layers, MapPin, Minus, Plus, Snowflake, Trees, X } from 'lucide-react'
-import { Map, LngLatBounds, type GeoJSONSource } from 'maplibre-gl'
+import { Map, type GeoJSONSource } from 'maplibre-gl'
 import { cityLayer, DETAIL_ZOOM, type Building, type CityOptions } from './cityLayer'
 import { cityStreets } from './cityStreets'
 import { loadProvince, total, visibleBuildings } from './cityData'
@@ -8,7 +8,7 @@ import { style, terrain } from './cityStyle'
 import { bounds, mapAsset, readFeatures, spatialIndex, type CityData, type Road, type XY } from './province'
 import { roadUrl, showWinter, useRoadInspection, WinterKey } from './WinterLayer'
 import { centers, HospitalInset, siteByBuilding, SiteLabels, SitePicker, university, type Site } from './CityPlaces'
-import { useStreetEffect } from './StreetEffect'
+import { fitStreet, useStreetEffect } from './StreetEffect'
 import { nearbyStreets } from './streetTrial'
 import { useClosures, type Segment } from './CityClosures'
 import { Snowfall } from './Snowfall'
@@ -80,12 +80,7 @@ export default function CityMap() {
     setWinter(false)
     setSelected(undefined)
     setSite(undefined)
-    const box = new LngLatBounds()
-    for (const p of line.points) box.extend(p)
-    const wide = map.getCanvas().clientWidth > 850
-    map.fitBounds(box, {padding:{left:wide ? 460 : 65,right:wide ? 140 : 82,top:wide ? 115 : 65,bottom:wide ? 145 : 165},
-      pitch:0, bearing:0, duration:650, maxZoom:18.5})
-    if (!wide) window.scrollTo(0,0)
+    fitStreet(map,line)
   }
 
   useEffect(() => {
