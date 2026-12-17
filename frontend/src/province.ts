@@ -4,7 +4,7 @@ import type { Building } from './cityLayer'
 export type XY = [number, number]
 export type Road = {
   type: 'Feature'
-  properties: { highway: string, covered?: boolean, state?: string, surface?: string, name?: string, bridge?: string }
+  properties: { highway: string, oneway?: string, covered?: boolean, state?: string, surface?: string, name?: string, bridge?: string }
   geometry: { type: 'LineString', coordinates: XY[] }
 }
 export type Land = {
