@@ -30,7 +30,7 @@ const woods: Record<string, XY> = {
   Güroymak: [41.97403, 38.5014528], Mutki: [41.7759875, 38.2976893], Hizan: [42.5220278, 38.237112],
 }
 
-export default function CityMap() {
+export default function CityMap({agent}: {agent?:(map:Map)=>React.ReactNode} = {}) {
   const canvas = useRef<HTMLDivElement>(null)
   const options = useRef<CityOptions>({ buildings: true, trees: true, streets: true, winter: false, snow: 0.85, flat: false })
   const [map, setMap] = useState<Map>()
@@ -239,25 +239,29 @@ export default function CityMap() {
   }
 
   const info = selected?.properties
-  return <main className="city">
+  const Container = agent ? 'div' : 'main'
+  return <Container className="city">
     <section className="map" aria-label="Bitlis şehir modeli">
       <div className="canvas" ref={canvas} />
-      {map && falling && !flat && !closures && <Snowfall/>}
+      {agent && map && agent(map)}
+      {!agent && map && falling && !flat && !closures && <Snowfall/>}
       {overlay}
       {effect.overlay}
-      {map && labels && !closures && !trial && <SiteLabels map={map} active={site} onPick={focusSite}/>}
-      {!closures && !trial && <HospitalInset onPick={focusSite}/>}
+      {!agent && map && labels && !closures && !trial && <SiteLabels map={map} active={site} onPick={focusSite}/>}
+      {!agent && !closures && !trial && <HospitalInset onPick={focusSite}/>}
       {winter && <WinterKey roads={streets} city/>}
       {warning && <p className="warning" role="alert">{warning}</p>}
       <div className="tools">
+        {!agent && <>
         <button title="Bitlis Eren Üniversitesi" onClick={() => focusSite(university)}><GraduationCap size={18}/>BEÜ</button>
         <button title="Merkeze dön" onClick={() => visit('Bitlis merkez')}><Crosshair size={18}/></button>
         <button title="Görünümü değiştir" onClick={() => switchView(!flat)}>{flat ? '3D' : '2D'}</button>
+        </>}
         <button title="Yakınlaştır" onClick={() => map?.zoomIn()}><Plus size={18}/></button>
         <button title="Uzaklaştır" onClick={() => map?.zoomOut()}><Minus size={18}/></button>
       </div>
     </section>
-    <aside>
+    {!agent && <aside>
       <h1>{trial ? 'Kapanışın etkisi' : closures ? 'Kapalı yollar' : 'Bitlis haritası'}</h1>
       {!closures && !trial && <div className="city-actions">
         <a href="#modul2"><Route/><span>Hastane rotası bul</span></a>
@@ -342,6 +346,6 @@ export default function CityMap() {
         <p>Kat bilgisi eksikse bina yüksekliği tahmin edilir. 267 ağacın konumu kayıtlıdır. Diğer ağaçlar ormanlık alanlarda temsili olarak gösterilir.</p>
       </details>
       </>}
-    </aside>
-  </main>
+    </aside>}
+  </Container>
 }

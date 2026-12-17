@@ -13,7 +13,7 @@ export type StreetImpact = {
 const meters = (a:number[],b:number[]) => Math.hypot((a[0]-b[0])*87000,(a[1]-b[1])*111000)
 
 // Dijkstra runs backwards from hospitals, respecting each street's travel direction.
-function distances(incoming:Edge[][], hospitals:number[], blocked:Set<number>):Tree {
+export function distances(incoming:Edge[][], hospitals:number[], blocked:Set<number>):Tree {
   const dist = new Float64Array(incoming.length).fill(Infinity)
   const next = new Int32Array(incoming.length).fill(-1)
   const target = new Int32Array(incoming.length).fill(-1)
@@ -59,7 +59,7 @@ function distances(incoming:Edge[][], hospitals:number[], blocked:Set<number>):T
   return {dist,next,target}
 }
 
-export function streetGraph(roads:Road[], sites:Site[], population:number[][]) {
+export function streetNetwork(roads:Road[]) {
   const ids = new Map<string,number>()
   const points:XY[] = [], incoming:Edge[][] = []
   function vertex(p:XY) {
@@ -98,6 +98,11 @@ export function streetGraph(roads:Road[], sites:Site[], population:number[][]) {
     }
     return best
   }
+  return {points,incoming,ids,snap}
+}
+
+export function streetGraph(roads:Road[], sites:Site[], population:number[][]) {
+  const {points,incoming,ids,snap}=streetNetwork(roads)
   const hospitals = sites.filter(p=>p.kind==='hospital')
   const before = distances(incoming,hospitals.map(p=>snap(p.point,500)),new Set())
   const places = sites.filter(p=>p.kind!=='hospital').map(p=>({

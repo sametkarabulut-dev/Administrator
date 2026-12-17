@@ -1,0 +1,142 @@
+import {useEffect, useMemo, useRef, useState} from 'react'
+import {LngLatBounds, type Map} from 'maplibre-gl'
+import geometry from './cityPaths.json'
+import type {Answer} from './decision'
+import type {Dashboard} from './routing'
+import type {XY} from './province'
+
+const nodes = geometry.nodes as unknown as Record<string,XY>
+const paths = geometry.paths as unknown as Record<string,XY[]>
+
+function legs(data:Dashboard, result:Answer) {
+  let current = result.kaynak
+  return (result.hedef ? result.rota : result.engeller).map(id=>{
+    const road=data.roads.find(r=>r.id===id)!
+    const from = road.bitis===current ? road.bitis : road.baslangic
+    const to = from===road.baslangic ? road.bitis : road.baslangic
+    if(result.hedef) current=to
+    const points=paths[from+'-'+to] ?? []
+    const start=nodes[from], end=nodes[to]
+    const links = points.length ? [[start,points[0]],[points.at(-1)!,end]] : [[start,end]]
+    return {id,road,points,links,start,end}
+  })
+}
+
+export function AgentRoute({map,data,result}: {map:Map,data:Dashboard,result:Answer}) {
+  const lines=useMemo(()=>legs(data,result),[data,result])
+  const [focus,setFocus]=useState('')
+  const animation=useRef(0)
+  const [position,setPosition]=useState<XY>()
+  const [,refresh]=useState(0)
+  const source=nodes[result.kaynak]
+  const target=result.hedef ? nodes[result.hedef] : null
+  const name=(id:string)=>data.settlements.find(p=>p.id===id)!.ad
+  function stop() {
+    cancelAnimationFrame(animation.current)
+    setPosition(undefined)
+  }
+  function follow() {
+    stop()
+    map.stop()
+    setFocus('travel')
+    const path=lines.flatMap(l=>[l.start,...l.points,l.end])
+    const cumulative=[0]
+    for (let i=1;i<path.length;i++) {
+      const dx=(path[i][0]-path[i-1][0])*87000
+      const dy=(path[i][1]-path[i-1][1])*111000
+      cumulative.push(cumulative[i-1]+Math.hypot(dx,dy))
+    }
+    const total=cumulative.at(-1)!
+    const duration=Math.max(10000,Math.min(45000,total*3))
+    const wide=map.getCanvas().clientWidth>850
+    const start=performance.now()
+    let i=1, lastMove=-Infinity
+    function frame(now:number) {
+      const distance=total*Math.max(0,(now-start)/duration)
+      while (i<path.length && cumulative[i]<=distance) i++
+      if (i===path.length) { view('hospital'); return }
+      const fraction=(distance-cumulative[i-1])/(cumulative[i]-cumulative[i-1])
+      const a=path[i-1], b=path[i]
+      const center:XY=[a[0]+fraction*(b[0]-a[0]),a[1]+fraction*(b[1]-a[1])]
+      // Kamerayı her karede yenilemek yerine binaların yüklenmesine zaman tanı.
+      if (now-lastMove>=650) {
+        const zoom=total>15000 ? 15.5 : 16.25
+        map.easeTo({center,offset:[wide?165:0,0],pitch:53,bearing:-18,zoom,duration:i===1?0:480})
+        lastMove=now
+      }
+      setPosition(center)
+      animation.current=requestAnimationFrame(frame)
+    }
+    animation.current=requestAnimationFrame(frame)
+  }
+  function view(id:string) {
+    stop()
+    setFocus(id)
+    map.stop()
+    const wide=map.getCanvas().clientWidth>850
+    const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:850
+    if ((id==='hospital' || !lines.length) && target) {
+      map.easeTo({center:target,zoom:17.4,pitch:56,bearing:-24,offset:[wide?165:0,0],duration})
+      return
+    }
+    const box=new LngLatBounds()
+    for (const line of lines) {
+      if(id && line.id!==id) continue
+      for (const p of [line.start,...line.points,line.end]) box.extend(p)
+    }
+    if (!id) box.extend(source)
+    map.fitBounds(box,{padding:{left:wide?490:79,right:wide?152:80,top:wide?150:72,bottom:wide?176:142},
+      pitch:40,bearing:0,duration,maxZoom:16.5})
+  }
+  useEffect(()=>{
+    const draw=()=>refresh(n=>n+1)
+    map.on('move',draw)
+    map.on('resize',draw)
+    map.on('idle',draw)
+    view('')
+    map.on('dragstart',stop)
+    return ()=>{
+      cancelAnimationFrame(animation.current)
+      map.off('dragstart',stop)
+      map.off('move',draw);map.off('resize',draw);map.off('idle',draw)
+    }
+  },[map,lines])
+  function project(point:XY) {
+    const {x,y}=map.project(point)
+    return {left:x,top:y}
+  }
+  const coords=(points:XY[])=>points.map(p=>{const {x,y}=map.project(p);return x+','+y}).join(' ')
+  return <>
+    <div className="closure-overlay agent-lines">
+      <svg aria-hidden="true">
+        {lines.map(({id,road,points,links})=>{
+          const color=road.durum==='kapali'?'#ff394b':road.durum==='riskli'?'#ffae24':'#13baff'
+          const line=coords(points)
+          return <g key={id} opacity={focus.startsWith('Y') && focus!==id ? 0.35 : 1}>
+            {links.map((pair,i)=><polyline key={i} points={coords(pair)} stroke={color} strokeWidth="5" strokeDasharray="2 9"/>)}
+            {points.length>0 && <>
+              <polyline points={line} stroke="#081f33" strokeWidth="13"/>
+              <polyline points={line} stroke={color} strokeWidth="9"/>
+              <polyline className={target?'moving':''} points={line} stroke="white" strokeWidth="2" strokeDasharray="6 15"/>
+            </>}
+          </g>
+        })}
+      </svg>
+      {lines.map(l=><button key={l.id} className={'route-tag '+l.road.durum}
+        style={project(l.points[Math.floor(l.points.length/2)] ?? l.end)}
+        onClick={()=>view(l.id)}>{l.id}{l.road.durum==='kapali'?' · Kapalı':l.road.durum==='riskli'?' · Riskli':''}</button>)}
+      {result.kaynak!==result.hedef && <strong className="route-origin" style={project(source)}>{name(result.kaynak)}</strong>}
+      {target && result.hedef && <strong className="route-target" style={project(target)}>✚ {name(result.hedef)} Hastanesi</strong>}
+      {position && <span className="route-car" style={project(position)}>{result.arac==='4x4'?'✚':'●'}</span>}
+    </div>
+    <div className="agent-key">
+      <b>{target ? result.rota.join(' → ') || 'Hastanedesiniz' : 'Hastaneye geçiş yok'} · {result.saat}</b>
+      <div>
+        {target && lines.length>0 && <button className="follow" onClick={position?stop:follow}>{position?'Durdur':'Rotayı izle'}</button>}
+        <button onClick={()=>view('')}>Tümünü gör</button>
+        {lines.map(l=><button key={l.id} aria-pressed={focus===l.id} onClick={()=>view(l.id)}>{l.id}</button>)}
+        {target && <button onClick={()=>view('hospital')}>Hastaneye yaklaş</button>}
+      </div>
+    </div>
+  </>
+}

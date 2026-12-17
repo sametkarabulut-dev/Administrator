@@ -2,13 +2,15 @@
 import os
 import secrets
 import subprocess
+from pathlib import Path
 
 import uvicorn
 
 
 if __name__ == "__main__":
     os.environ["SERVICE_KEY"] = os.getenv("SERVICE_KEY") or secrets.token_hex(32)
-    agent = subprocess.Popen(["node", "agent/server.mjs"])
+    config = Path.home() / ".kis-kalkani" / "deepseek.env"
+    agent = subprocess.Popen(["node", f"--env-file-if-exists={config}", "agent/server.mjs"])
     try:
         uvicorn.run("backend.main:app", host="127.0.0.1", port=8000)
     finally:

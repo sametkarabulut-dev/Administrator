@@ -66,6 +66,7 @@ export function answer(soru:string, params:ReturnType<typeof parseQuestion>, dat
   let cevap = hospital ? hospital.ad+' Hastanesi, '+route.maliyet+' birim maliyet'+
     (path.length?' · '+route.yollar.join(' → '):'') : 'ULAŞILAMAZ · Bu araçla hastaneye giden geçilebilir rota yok.'
   if (hava_verisi==='son bilinen') cevap = 'Güncel hava alınamadı. Son bilinen hava verisi kullanıldı. '+cevap
-  return {soru,cevap,rota:route.yollar,gerekce,hava_verisi,...params,hedef:route.hedef,maliyet:route.maliyet}
+  return {soru,cevap,rota:route.yollar,gerekce,hava_verisi,...params,hedef:route.hedef,maliyet:route.maliyet,
+    engeller:barriers.map(r=>r.id)}
 }
-export type Answer = ReturnType<typeof answer>
+export type Answer = ReturnType<typeof answer> & {model?:string}

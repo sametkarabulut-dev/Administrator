@@ -44,12 +44,14 @@ Windows PowerShell örneği
 Invoke-RestMethod http://127.0.0.1:8011/sor -Method Post -ContentType application/json -Body '{"soru":"K06 saat 10 ambulans hangi hastaneye gider?"}'
 ```
 
-- [Çözümleyici](frontend/src/decision.ts) kural tabanlıdır. Tek yer adı veya kodu, tam saat ve araç (ambulans/4x4 veya standart) bekler. Belirsiz girdiye 400 döner. Serbest sohbet modeli veya harici yapay zekâ anahtarı gerekmez.
+- [DeepSeek Flash](agent/deepseek.mjs) isteğe bağlıdır. Windows’ta kullanıcı klasörünüzdeki `.kis-kalkani/deepseek.env` dosyasına `DEEPSEEK_API_KEY=...` yazıp `baslat.cmd` veya `docker compose up --build` ile başlatın. Dosyayı repoya koymayın. Compose için isteğe bağlı ortam dosyası desteği (2.24+) gerekir.
+- Anahtar yapılandırıldığında gönderilen soru ve yarışma yer adları DeepSeek’e iletilir. Açılış örneği ve `yerel: true` istekleri çevrimdışı çözümlenir. Modelden yalnız yer kodu, tam saat ve araç alınır. Anahtar yoksa veya çağrı başarısızsa [yerel çözümleyici](frontend/src/decision.ts) kullanılır. Yanıtın `model` alanı kullanılan yöntemi gösterir.
+- **Rotayı izle** 3D Bitlis üzerinde güzergâhı takip eder. **Hastaneye yaklaş** varışın çevresini gösterir. Mavi açık, turuncu riskli, kırmızı kapalıdır. Yarışmanın kurgusal bağlantıları için [görselleştirme betiği](tools/city_routes.mjs) tek yönleri koruyarak OSM ağında temsili yol bulur. Yakın yol noktasına geçişler ve eşleşmeyen Y16 noktalıdır. Harita gerçek navigasyon için kullanılamaz. Maliyet ve durumlar yarışma verisinden gelir.
 - Tarayıcı `POST /api/ajan` ile sorar. [Ajan](agent/server.mjs) çekirdeğin `GET /internal/plan` aracını `X-Service-Key` ile çağırır. Çekirdek her açılışta rastgele anahtar oluşturur veya `SERVICE_KEY` değerini alır. Ajan anahtarı salt okunur ortak birimden okur. Anahtarsız veya yanlış anahtarlı araç çağrısı 401 döner. İstek kimliğiyle her adım loglanır.
 - [Motor](backend/risk.py) yol durumlarını ve en düşük maliyeti hesaplar. Ajan sayıları değiştirmeden kullanır. Ulaşım yoksa çıkıştan erişilen bölgenin sınırındaki geçilemeyen yolları açıklar. Mevcut 23 düğümlü graf için bu açıklama en kötü O(V × E) sürer.
 - [Hava katmanı](backend/weather.py) 15 Ocak 2027 için 168 kaydı doğrular. Dosya kayıp veya bozuksa aynı saat için son sağlam veri kullanılır. Hem cevap hem `hava_verisi` alanı bunu belirtir. Hiç geçerli veri yoksa 503 döner. Compose içinde önbellek ve SQLite `records` biriminde kalır. `güncel` senaryo dosyasının okunabildiği anlamına gelir.
 - Kesinti deneyi için yalnızca test konteynerinde `docker compose exec core mv shared/data/competition/hava.json /tmp/hava.json` çalıştırıp aynı soruyu sorun. Ardından `docker compose exec core mv /tmp/hava.json shared/data/competition/hava.json` ile geri yükleyin. Bilgisayardaki JSON değişmez.
-- [Canlı demo](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/#modul3) aynı çözümleyiciyi ve tarayıcıdaki senaryo motorunu kullanır. Servisler, kimlik doğrulama, kalıcı önbellek ve loglar Docker kurulumunda incelenebilir.
+- [Canlı demo](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/#modul3) yerel çözümleyiciyi ve tarayıcıdaki senaryo motorunu kullanır. DeepSeek, servisler, kimlik doğrulama, kalıcı önbellek ve loglar sunucu kurulumunda incelenebilir.
 
 ## Modül 2 · Risk ve en yakın hastane
 
