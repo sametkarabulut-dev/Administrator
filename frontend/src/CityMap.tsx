@@ -55,6 +55,7 @@ export default function CityMap({agent}: {agent?:(map:Map)=>React.ReactNode} = {
   const effect = useStreetEffect(map,trial,()=>setTrial(undefined))
   const {panel,overlay} = useClosures(map,closures,open => {
     if (!open) return visit('Bitlis merkez')
+    if (flat) switchView(false)
     setTrial(undefined)
     setWinter(false)
     setClosures(true)
@@ -74,6 +75,7 @@ export default function CityMap({agent}: {agent?:(map:Map)=>React.ReactNode} = {
       return
     }
     setWarning('')
+    if (flat) switchView(false)
     setTrial({...line})
     document.querySelector('.city aside')?.scrollTo(0,0)
     setStreets(true)

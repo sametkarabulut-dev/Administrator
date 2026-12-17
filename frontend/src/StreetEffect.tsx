@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { LngLatBounds, type Map } from 'maplibre-gl'
 import { ClosureLines, type Segment } from './CityClosures'
 import type { Access, StreetImpact } from './streetGraph'
+import { beginFlight } from './closureCamera'
 
 const fmt = (n:number) => Math.round(n).toLocaleString('tr-TR')
 const length = (meters:number) => meters < 1000 ? fmt(meters)+' m' :
@@ -31,9 +32,10 @@ export function fitStreet(map:Map,trial:Segment,item?:Access,next:Mode='local') 
     for (const p of item.after?.points ?? []) box.extend(p)
   }
   const wide = map.getCanvas().clientWidth>850
-  map.stop()
+  beginFlight(map)
   map.fitBounds(box,{padding:{left:wide?460:66,right:wide?150:82,top:wide?116:57,bottom:wide?215:248},
-    pitch:0,bearing:0,duration:0,maxZoom:18.5})
+    pitch:next==='local'||next==='detour'?46:0,bearing:0,
+    duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:1350,maxZoom:18.5})
   if (!wide) window.scrollTo(0,0)
 }
 
@@ -61,10 +63,6 @@ export function useStreetEffect(map:Map | undefined, trial:Segment | undefined, 
       const first = impact?.examples.findIndex(p => p.after && p.after.meters > p.before.meters+.01) ?? -1
       const lost = impact?.examples.findIndex(p => !p.after) ?? -1
       setIndex(first >= 0 ? first : Math.max(0,lost))
-      if (first >= 0) {
-        setMode('detour')
-        fitStreet(map,trial,impact?.examples[first],'detour')
-      }
       setResult({line:trial,impact})
     }
     worker.onerror = () => { if (active) setResult({line:trial,impact:null}) }
@@ -88,6 +86,7 @@ export function useStreetEffect(map:Map | undefined, trial:Segment | undefined, 
     fitStreet(map,trial,item,next)
   }
   const overlay = <>
+    {mode==='local' && delta>.01 && <ClosureLines map={map} lines={[{id:'route',points:diversion(place),names:[]}]} selected="route" route hideLabels/>}
     {mode!=='before' && <ClosureLines map={map} lines={[trial]} selected={trial.id} hideLabels={mode!=='local'}/>}
     {route && <ClosureLines map={map} lines={[{id:'route',points:mode==='detour'?diversion(place):route.points,names:mode==='detour'?['Ayrım','Bağlantı']:['Çıkış','Hastane']}]} selected="route" route/>}
     <div className="closure-key street-summary" role="status">
@@ -98,7 +97,7 @@ export function useStreetEffect(map:Map | undefined, trial:Segment | undefined, 
         <small>{people(impact.cutPopulation)} kişi erişimsiz · {people(impact.delayedPopulation)} kişinin yolu uzadı (2020 tahmini)</small>
         <div>
           {mode!=='before' && <span className="closed-dot">Kapalı kesim</span>}
-          {route && <span className="route-dot">{mode==='detour'?'Alternatif yol':mode==='before'?'Önceki rota':'Yeni rota'}</span>}
+          {(route || (mode==='local' && delta>.01)) && <span className="route-dot">{mode==='detour'||mode==='local'?'Alternatif yol':mode==='before'?'Önceki rota':'Yeni rota'}</span>}
         </div>
         <div>
           {place && <button onClick={()=>show(mode==='before'?'after':'before')}>{mode==='before'?'Sonraki rotayı gör':'Önceki rotayı gör'}</button>}
