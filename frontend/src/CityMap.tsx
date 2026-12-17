@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { forestPattern } from './forest'
 import { Building2, ChevronDown, Route, Waypoints, Satellite, Crosshair, GraduationCap, Layers, MapPin, Minus, Plus, Snowflake, Trees, X } from 'lucide-react'
 import { Map, type GeoJSONSource } from 'maplibre-gl'
 import { cityLayer, DETAIL_ZOOM, type Building, type CityOptions } from './cityLayer'
@@ -103,6 +104,7 @@ export default function CityMap({agent}: {agent?:(map:Map)=>React.ReactNode} = {
         : 'Bazı harita verileri yüklenemedi.')
     })
     view.once('style.load', async () => {
+      view.addImage('pines', forestPattern())
       view.setTerrain(terrain)
       try {
         const data = await loadProvince(view, request.signal)
@@ -154,6 +156,7 @@ export default function CityMap({agent}: {agent?:(map:Map)=>React.ReactNode} = {
   useEffect(() => {
     if (!map) return
     Object.assign(options.current, { buildings: show, trees, streets, winter, flat })
+    map.setLayoutProperty('forest', 'visibility', trees && !flat ? 'visible' : 'none')
     map.setLayoutProperty('satellite', 'visibility', flat ? 'visible' : 'none')
     map.setLayoutProperty('blocks', 'visibility', show && !flat ? 'visible' : 'none')
     map.setLayoutProperty('footprint', 'visibility', show ? 'visible' : 'none')
