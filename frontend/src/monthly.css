@@ -1,0 +1,51 @@
+.monthly .canvas { position: absolute }
+.monthly h1 { display: flex; align-items: center; gap: 7px }
+.monthly h1 svg, .monthly a { color: var(--accent) }
+.monthly small { display: block; color: var(--muted); font-size: 12px }
+.monthly .heading h2 { margin: 0 }
+.monthly .legend { top: auto; bottom: 51px; padding: 10px 14px }
+.monthly .legend div { gap: 6px; padding-top: 5px }
+.cover-scale {
+  flex: 1; min-width: 120px; height: 9px; border-radius: 3px;
+  background: linear-gradient(to right, #102b51, #1558a1, #168bd5, #71d8ff, #eefcff)
+}
+.cover-missing { width: 12px; height: 12px; background: #69727a; border-radius: 2px }
+.cover-route { width: 20px; border-top: 2px solid #ffbb56; margin-left: auto }
+.cover-focus {
+  display: flex; justify-content: space-between; align-items: center; gap: 5px;
+  padding: 12px; background: #65caff14; border-radius: 10px; font-size: 14px
+}
+.cover-focus small { margin-top: 3px }
+.cover-focus b { color: var(--accent); font-size: 23px; white-space: nowrap }
+.cover-months { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 9px 0 20px }
+.cover-months button {
+  display: grid; gap: 2px; font-size: 12px; border: 1px solid var(--line);
+  background: #ffffff06; padding: 6px 0
+}
+.cover-months span { color: var(--muted); font-size: 10.5px; white-space: nowrap }
+.cover-months button:hover { border-color: var(--accent) }
+.cover-months button[aria-pressed=true] { background: var(--accent); color: #10283a; border-color: var(--accent) }
+.cover-months button[aria-pressed=true] span { color: inherit }
+.cover-place {
+  display: grid; grid-template-columns: 90px 1fr 58px; align-items: center; width: 100%; text-align: left;
+  border-radius: 0; border-bottom: 1px solid var(--line); font-size: 13px; padding: 9px 1px
+}
+.cover-place[aria-pressed=true] { color: var(--accent) }
+.cover-place b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums }
+.cover-place span, .cover-place i { display: block; height: 5px; border-radius: 5px; background: #ffffff1a }
+.cover-place i { background: var(--accent) }
+.snowfall-days { margin: -7px 0 15px; border-bottom: 1px solid var(--line); padding: 3px 0 12px }
+.snowfall-days summary { font-size: 13px; font-weight: 600 }
+.snowfall-days summary b { float: right; color: #ffc683; font-variant-numeric: tabular-nums }
+.snowfall-days summary::marker { color: #ffc683 }
+.day-strip { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1px }
+.day-strip button { font-size: 10px; padding: 5px 0; gap: 3px; display: grid; border-radius: 5px; color: var(--muted) }
+.day-strip button[aria-pressed=true] { background: #ffbf7826; color: #ffd298 }
+.day-bar { display: flex; align-items: flex-end; margin: auto; height: 62px; width: 10px; background: #ffffff0d; border-radius: 3px }
+.day-bar i { background: #ffc683; border-radius: 3px; width: 100% }
+@media (max-width: 850px) {
+  .monthly .legend { left: 8px; top: 8px; bottom: auto; padding: 8px 10px }
+  .monthly .legend div { padding-top: 2px }
+  .monthly .place { padding: 2px 4px }
+  .monthly .tools { top: 8px }
+}

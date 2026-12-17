@@ -68,7 +68,7 @@ export function RoadMap({ network, closed, missing, risky, selected, onRoad, onP
       setWarning('Harita açılamadı. Simülasyonu listeden kullanabilirsiniz.')
       return
     }
-    view.on('error', () => setWarning('Harita katmanı yüklenemedi. Liste kullanılabilir.'))
+    view.on('error', () => setWarning('Altlık eksik'))
     frame(view, network)
     view.on('resize', () => frame(view, network))
     view.on('style.load', () => {
@@ -126,9 +126,9 @@ export function RoadMap({ network, closed, missing, risky, selected, onRoad, onP
 
   return <section className="map" aria-label="Bitlis güzergâh haritası">
     <div ref={container} className="canvas" />
-    {warning && <p className="warning">{warning}</p>}
     <details className="legend">
-      <summary>Harita renkleri</summary>
+      <summary>Harita renkleri{warning && <span className="alert"> · {warning}</span>}</summary>
+      {warning && <div>Yerel yol çizgileri kullanılabilir.</div>}
       <div><i />Açık</div>
       {risky && <div><i className="orange"/>Riskli</div>}
       <div><i className="red" />Kapalı</div>

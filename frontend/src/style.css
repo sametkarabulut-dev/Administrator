@@ -40,6 +40,11 @@ summary::marker { color: var(--accent) }
 .legend i { width: 24px; border-top: 3px solid #40ed9e }
 .legend .orange { border-color: #ffac36 }
 .legend .red { border-top: 3px dashed #ff554d }
+.winter-key div:nth-of-type(1) i { border-color: #18dcff }
+.winter-key div:nth-of-type(2) i { border-color: #ffd07b }
+.winter-key div:nth-of-type(3) i { border-color: #d4b3ff }
+.map .maplibregl-popup-content { background: var(--panel); color: white; border-radius: 9px; padding: 10px 14px; font: 600 13px 'Inter Variable', sans-serif; box-shadow: var(--shadow) }
+.map .maplibregl-popup-tip { display: none }
 .warning { position: absolute; top: 70px; right: 12px; padding: 8px; border-radius: 8px; max-width: 65% }
 .place, .village { background: #122839; border: 1px solid #ffffff88; box-shadow: 0 2px 6px #0005 }
 .place { color: white; border-radius: 6px; padding: 4px 9px; font: 650 12px 'Inter Variable',sans-serif }
@@ -72,8 +77,14 @@ p, footer { color: var(--muted); font-size: 13px; margin: 10px 0 14px }
 em { font-style: normal; font-weight: 600; color: var(--green); background: #5fe89c16; font-size: 11px; padding: 4px 8px; min-width: 50px; text-align: center; border-radius: 6px }
 [aria-pressed=true] em, .kapali { background: #f871711f; color: #ff968a }
 .riskli { color: #ffc080; background: #fea44420 }
+.field-notes { font-size: 13px; margin-top: 14px }
+.field-notes summary { font-weight: 600 }
+.field-notes .back { margin: 0 0 10px }
+.field-notes article a { font-size: 12px; color: var(--accent) }
+.field-notes article button { padding: 8px 0 }
 @media (max-width: 1080px) { nav > span { display: none } }
-@media (min-width: 851px) and (max-width: 940px) { nav > button { padding: 9px } nav svg { display: none } }
+@media (min-width: 851px) and (max-width: 990px) { nav > button { padding: 9px } nav svg { display: none } }
+@media (max-width: 430px) { nav svg { display: none } }
 @media (max-width: 850px) {
   header, nav, aside, main, .map { position: relative; inset: auto; width: 100% }
   header { border-radius: 0; border: none; height: 54px; padding: 0 12px }

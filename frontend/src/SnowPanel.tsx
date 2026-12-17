@@ -176,7 +176,7 @@ export function SnowPanel() {
             {playing ? <Pause size={18}/> : <Play size={18} fill="currentColor"/>}
           </button>
           <div><strong>{level ? 'Kar senaryosu · ' + levels[level] : 'Kar öncesi · Kayıtlı durum'}</strong>
-            <small>{playing ? 'Şiddet kademeli artıyor' : 'Yarışma ağı · Şematik yollar'}</small>
+            <small>{playing ? 'Şiddet kademeli artıyor' : 'Modül 1 · Şematik yollar'}</small>
           </div>
           <button aria-label="Senaryoyu sıfırla" disabled={busy} onClick={() => chooseLevel(0)}><RotateCcw size={16}/></button>
         </div>
@@ -190,6 +190,7 @@ export function SnowPanel() {
       </section>
     </RoadMap>
     <aside>
+      <p className="help">Modül 1 · Jürinin verdiği 7 hastaneli merkez, 16 kurgusal köy ve 30 yol. Kayıtlar burada tutulur.</p>
       <div className="levels">
         {levels.map((label, i) => <button key={label} disabled={busy} aria-pressed={i === data.level}
           onClick={() => chooseLevel(i)}>{label}</button>)}

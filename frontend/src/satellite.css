@@ -1,0 +1,20 @@
+.satellite .heading h1 { display: flex; align-items: center; gap: 8px }
+.satellite :is(h1 svg, a, .road b, .dates [aria-pressed=true]) { color: var(--accent) }
+.satellite small { display: block; color: var(--muted); font-size: 12px; line-height: 1.6 }
+.satellite .heading h2 { margin: 14px 0 10px }
+.satellite .scene-result { font-size: 13px; padding: 10px 12px; border-radius: 10px; background: #65caff11; border: 1px solid #65caff30 }
+.satellite .scene-result strong { font-size: 19px; color: var(--accent) }
+.satellite .road[aria-pressed=true] { color: var(--accent) }
+.satellite .road b { white-space: nowrap; font-weight: 600 }
+.satellite .metrics b { font-size: 19px }
+.satellite input { width: 100%; padding: 10px; font-size: 13px; margin: 12px 0 }
+.satellite .dates { position: absolute; bottom: 35px; left: calc(50% + 182px); transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; border-radius: 12px; box-shadow: var(--shadow); background: var(--panel); border: 1px solid var(--line) }
+.satellite .dates button { padding: 10px 14px; white-space: nowrap; font-size: 13px }
+.satellite .dates [aria-pressed=true] { background: #65caff24 }
+.satellite .legend { top: 76px }
+.collapsed .dates { left: 50% }
+@media (max-width: 850px) {
+  .satellite .dates { left: 50%; bottom: 69px; gap: 1px; padding: 4px }
+  .satellite .dates button { padding: 8px; font-size: 12px }
+  .satellite .legend { top: 8px }
+}

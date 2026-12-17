@@ -1,6 +1,6 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Building2, MapPin, Menu, ShieldPlus, Snowflake, Waypoints, X } from 'lucide-react'
+import { Building2, MapPin, Menu, Satellite, ShieldPlus, Snowflake, Waypoints, X } from 'lucide-react'
 import { DistrictDemo } from './DistrictDemo'
 import { SnowPanel } from './SnowPanel'
 import '@fontsource-variable/inter'
@@ -9,26 +9,49 @@ import './style.css'
 import './snow.css'
 
 const CityMap = lazy(() => import('./CityMap'))
+const SatelliteRoads = lazy(() => import('./SatelliteRoads'))
+const MonthlySnow = lazy(() => import('./MonthlySnow'))
+
+function page() {
+  const id = location.hash.slice(1)
+  return ['modul1', 'ilce', 'uydu', 'aylar'].includes(id) ? id : 'sehir'
+}
 
 function App() {
-  const [screen, setScreen] = useState(location.hash === '#sehir' ? 'sehir' : 'ag')
+  const [screen, setScreen] = useState(page)
   const [hidden, setHidden] = useState(false)
+  useEffect(() => {
+    function navigate() { setScreen(page()) }
+    window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange', navigate)
+  }, [])
+  const archive = screen === 'uydu' || screen === 'aylar'
+  const tabs = <div className="levels">
+    <button aria-pressed={screen === 'uydu'} onClick={() => location.hash = 'uydu'}>Yol görüntüsü</button>
+    <button aria-pressed={screen === 'aylar'} onClick={() => location.hash = 'aylar'}>Aylara göre</button>
+  </div>
   return <div className={hidden ? 'workspace collapsed' : 'workspace'}>
     <header>
       <ShieldPlus size={31} color="#65caff" />
-      <strong>Kış Kalkanı</strong><span>{screen === 'ag' ? 'Modül 1' : 'Bitlis'}</span>
+      <strong>Kış Kalkanı</strong><span>{screen === 'modul1' ? 'Modül 1' : 'Bitlis'}</span>
       <button aria-label={hidden ? 'Paneli aç' : 'Paneli kapat'} onClick={() => setHidden(!hidden)}>
         {hidden ? <Menu size={19}/> : <X size={18}/>}
       </button>
     </header>
     <nav>
       <span><MapPin size={16}/>Bitlis</span>
-      <button aria-pressed={screen === 'ag'} onClick={() => setScreen('ag')}><Snowflake size={17}/>Yarışma ağı</button>
-      <button aria-pressed={screen === 'sehir'} onClick={() => setScreen('sehir')}><Building2 size={17}/>3D Bitlis</button>
-      <button aria-pressed={screen === 'ilce'} onClick={() => setScreen('ilce')}><Waypoints size={17}/>İlçe ağı</button>
+      <button aria-pressed={screen === 'sehir'} onClick={() => location.hash = 'sehir'}><Building2 size={17}/>3D Bitlis</button>
+      <button aria-pressed={archive} onClick={() => location.hash = 'uydu'}><Satellite size={17}/>Kar arşivi</button>
+      <button aria-pressed={screen === 'ilce'} onClick={() => location.hash = 'ilce'}><Waypoints size={17}/>İlçe ağı</button>
+      <button aria-pressed={screen === 'modul1'} onClick={() => location.hash = 'modul1'}><Snowflake size={17}/>Modül 1</button>
     </nav>
-    {screen === 'sehir' ? <Suspense fallback={<p>Şehir modeli yükleniyor…</p>}><CityMap /></Suspense>
-      : screen === 'ilce' ? <DistrictDemo /> : <SnowPanel />}
+    <Suspense fallback={<p>Harita yükleniyor…</p>}>
+      {screen === 'sehir' && <CityMap/>}
+      {screen === 'uydu' && <SatelliteRoads tabs={tabs}/>}
+      {screen === 'aylar' && <MonthlySnow tabs={tabs}/>}
+      {screen === 'ilce' && <DistrictDemo/>}
+      {screen === 'modul1' && <SnowPanel/>}
+    </Suspense>
   </div>
 }
 

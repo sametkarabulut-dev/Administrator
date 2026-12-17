@@ -6,6 +6,7 @@ __pycache__/
 .env*
 *.local
 *.sqlite3*
+Mimari/.obsidian/
 shared/data/competition/*
 !shared/data/competition/README.md
 !shared/data/competition/yerlesimler.json

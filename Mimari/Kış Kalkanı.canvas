@@ -1,0 +1,170 @@
+{
+  "nodes": [
+    {
+      "id": "3517fe07a3622aa8",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 1356,
+      "height": 116,
+      "text": "## Kış Kalkanı  ·  Kar hangi köyün hastane bağlantısını keser?\nModül 1’de ilk kayıtlarla **Yoğun** senaryosu   ·   [[Sistem nasıl çalışır|Anlatım notu]]   ·   [[Sistem nasıl çalışır#İki kişilik sunum|Sunum provası]]",
+      "color": "5"
+    },
+    {
+      "id": "31ae3a90ba6ddf65",
+      "type": "text",
+      "x": 0,
+      "y": 140,
+      "width": 400,
+      "height": 184,
+      "text": "### 01   Arayüz  ·  React\n**Modül 1 → Yoğun** seçilir. Kullanıcı, kayıtları değiştirmeden yoğun karı dener.\n\n`SnowPanel.tsx`",
+      "color": "5"
+    },
+    {
+      "id": "42e7e284338aeb6a",
+      "type": "text",
+      "x": 478,
+      "y": 140,
+      "width": 400,
+      "height": 184,
+      "text": "### 02   İstek  ·  FastAPI\nSunucu kar seviyesini denetler. Seviye 2 yoğun karı temsil eder. Ardından yol kayıtlarını okur.\n\n`GET /api/snow?level=2`",
+      "color": "5"
+    },
+    {
+      "id": "f5dadd15be5a7ff8",
+      "type": "text",
+      "x": 956,
+      "y": 140,
+      "width": 400,
+      "height": 184,
+      "text": "### 03   Kayıtlar  ·  SQLite\nİki JSON dosyasından **7 merkez, 16 köy, 30 yol** bir kez yüklenir. İlk kayıtta yalnız Y12 kapalıdır.\n\n`store.py`",
+      "color": "5"
+    },
+    {
+      "id": "968077709e986e64",
+      "type": "text",
+      "x": 956,
+      "y": 390,
+      "width": 400,
+      "height": 184,
+      "text": "### 04   Yol puanı  ·  Python\nY22 için yoğun kar 2, yüksek rakım 1, toprak zemin 1 puan getirir. **4 puan** ile yol senaryoda kapanır.\n\n`snow.py`",
+      "color": "2"
+    },
+    {
+      "id": "4b8491b99ab16c8c",
+      "type": "text",
+      "x": 478,
+      "y": 390,
+      "width": 400,
+      "height": 184,
+      "text": "### 05   Hastane erişimi  ·  BFS\nTarama 7 hastaneden başlar. Açık ve riskli yolları izler. **Y22 ve Y24** kapanınca Kartalkaya’ya ulaşamaz.\n\n`access.py`",
+      "color": "2"
+    },
+    {
+      "id": "52dcf8950c480119",
+      "type": "text",
+      "x": 0,
+      "y": 390,
+      "width": 400,
+      "height": 184,
+      "text": "### 06   Sonuç  ·  Kartalkaya\nY22 veya Y24 tek başına açılırsa aynı 85 kişi yeniden hastaneye ulaşır. İki yolun etkisi toplanmaz.\n\n**4 yeni kapanma  ·  1 köy  ·  85 kişi**",
+      "color": "4"
+    },
+    {
+      "id": "22a4d0b12e7ee169",
+      "type": "text",
+      "x": 0,
+      "y": 614,
+      "width": 1356,
+      "height": 68,
+      "text": "**Gerçek coğrafya**    ·    3D Bitlis, İlçe ağı ve Kar arşivi, Modül 1’deki yol kayıtlarını değiştirmez.    [[Sistem nasıl çalışır#Gerçek coğrafya|Kaynaklar ve sınırlar]]"
+    },
+    {
+      "id": "68ff21b2386ad131",
+      "type": "text",
+      "x": 0,
+      "y": 700,
+      "width": 324,
+      "height": 197,
+      "text": "### İlçe ağı\nBitlis–Tatvan kapanınca Hizan üzerinden bağlantı sürer. Bu ağda 7 güzergâh var.\n\n`bitlis.json`",
+      "color": "6"
+    },
+    {
+      "id": "daca8cd3d4bd3b8d",
+      "type": "text",
+      "x": 344,
+      "y": 700,
+      "width": 324,
+      "height": 197,
+      "text": "### 3D Bitlis\nMerkez ve Rahva’da **8.904 bina izi** gerçek konumlara dayanır. Çatı karı temsilidir.\n\n`city/`",
+      "color": "6"
+    },
+    {
+      "id": "fc6799841308185a",
+      "type": "text",
+      "x": 688,
+      "y": 700,
+      "width": 324,
+      "height": 197,
+      "text": "### Yol görüntüsü\n**Kar arşivi**  ·  Sentinel-2B ile 10 Ekim ve 9 Kasım 2026 karşılaştırılır. Kar görülen yol açık olabilir.\n\n`imagery/`",
+      "color": "6"
+    },
+    {
+      "id": "c320cbe5c0e1dcbd",
+      "type": "text",
+      "x": 1032,
+      "y": 700,
+      "width": 324,
+      "height": 197,
+      "text": "### Aylara göre\n**Kar arşivi**  ·  Bitlis merkezde şubat ortalaması %84 kar örtüsü (MODIS) ve 8 kar yağışlı gün (ERA5).\n\n`MonthlySnow.tsx`",
+      "color": "6"
+    }
+  ],
+  "edges": [
+    {
+      "id": "78c2b9b843c6d058",
+      "fromNode": "31ae3a90ba6ddf65",
+      "fromSide": "right",
+      "toNode": "42e7e284338aeb6a",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "dd352bcd2d58c276",
+      "fromNode": "42e7e284338aeb6a",
+      "fromSide": "right",
+      "toNode": "f5dadd15be5a7ff8",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "1a991c60dc70163c",
+      "fromNode": "f5dadd15be5a7ff8",
+      "fromSide": "bottom",
+      "toNode": "968077709e986e64",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "2"
+    },
+    {
+      "id": "4c324bdac994bddd",
+      "fromNode": "968077709e986e64",
+      "fromSide": "left",
+      "toNode": "4b8491b99ab16c8c",
+      "toSide": "right",
+      "toEnd": "arrow",
+      "color": "2"
+    },
+    {
+      "id": "743794df178f0572",
+      "fromNode": "4b8491b99ab16c8c",
+      "fromSide": "left",
+      "toNode": "52dcf8950c480119",
+      "toSide": "right",
+      "toEnd": "arrow",
+      "color": "4"
+    }
+  ]
+}

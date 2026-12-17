@@ -1,10 +1,20 @@
 # Kış Kalkanı · Bitlis
 
-Bitlis’te kar nedeniyle kapanan yolların erişime etkisini inceleyen CodeNight projesi. [Yunus’un araştırma rehberi](Yunus_Aykut/KIS_KALKANI_AGENT_CONTEXT.md) önerileri ve yarışma hedeflerini içerir. [Ajan talimatları](AGENTS.md) her yeni görevde güncel rehberin nasıl kontrol edileceğini açıklar.
+Bitlis’te yol kapanmalarının köylerin hastaneye erişimini nasıl etkilediğini inceleyen CodeNight projesi. Açılış ekranı **3D Bitlis**. Yarışmanın puanlanan özellikleri sağ üstteki **Modül 1** sekmesinde.
+
+| Ekran | Veri ve kullanım |
+| --- | --- |
+| [Modül 1](http://127.0.0.1:8000/#modul1) | Jürinin sağladığı JSON dosyaları, SQLite kayıtları, durum geçmişi ve geçici kar senaryosu |
+| [3D Bitlis](http://127.0.0.1:8000/#sehir) | Bitlis merkez ve Rahva’da arazi, binalar, hastaneler ve yollar |
+| [Kar arşivi → Yol görüntüsü](http://127.0.0.1:8000/#uydu) | İki Sentinel-2B çekiminde aynı konum ve yol çevresindeki kar |
+| [Kar arşivi → Aylara göre](http://127.0.0.1:8000/#aylar) | 2023–2025 kar örtüsü, kar yağışlı gün tahmini ve ayrı saha haberleri |
+| [İlçe ağı](http://127.0.0.1:8000/#ilce) | Yedi örnek güzergâhta kapanma denemesi |
+
+**Uydu gözlemi yolun trafiğe kapandığını kanıtlamaz.** Gerçek coğrafya katmanları Modül 1 kayıtlarını değiştirmez.
 
 ## Modül 1'i deneyin
 
-**Yarışma ağı → Kayıtlar** ekranı, [yarışma dosyalarındaki](shared/data/competition/) 7 hastaneli merkez, 16 köy ve 30 çift yönlü yol ile açılır. Köyler, yollar ve sayılar kurgusaldır. Çizgiler uç noktaları birleştirir. Harita renkleri menüsünde yeşil açık, turuncu riskli, kırmızı kesikli çizgi kapalı yolu gösterir.
+**Modül 1 → Kayıtlar** ekranı, [yarışma dosyalarındaki](shared/data/competition/) 7 hastaneli merkez, 16 köy ve 30 çift yönlü yol ile açılır. Köyler, yollar ve sayılar kurgusaldır. Çizgiler uç noktaları birleştirir. Harita renkleri menüsünde yeşil açık, turuncu riskli, kırmızı kesikli çizgi kapalı yolu gösterir.
 
 1. **Yerleşimler** sekmesinde Hizan’ı seçin. Rakım veya nüfusu iki yönde sıralayın. Nüfusu verilmeyen merkezler iki yönde de sonda kalır. Çatakbaşı’na tıklayın. Y09, Y10 ve Y12 iki yönlü komşuluk örneğidir.
 2. **Yollar** sekmesinde durum, tip ve hava bölgesini birlikte filtreleyin. Başlangıçta kapalı, toprak ve Merkez seçimi Y12’yi verir.
@@ -41,15 +51,27 @@ uv run --project backend --locked python -m uvicorn backend.main:app --port 8000
 
 ## İki kişiyle geliştirme
 
+Obsidian’da **Klasörü kasa olarak aç** ile [Mimari](Mimari/) klasörünü seçin. [Kış Kalkanı.canvas](Mimari/K%C4%B1%C5%9F%20Kalkan%C4%B1.canvas) akışı, [Sistem nasıl çalışır](Mimari/Sistem%20nas%C4%B1l%20%C3%A7al%C4%B1%C5%9F%C4%B1r.md) örnek hesapları ve iki kişilik sunumu içerir. [Diyagramı doğrudan görüntüleyin](Mimari/akis.png).
+
+[Yunus’un araştırma rehberi](Yunus_Aykut/KIS_KALKANI_AGENT_CONTEXT.md) önerileri ve yarışma hedeflerini içerir. [Ajan talimatları](AGENTS.md) her yeni görevde güncel rehberin nasıl kontrol edileceğini açıklar.
+
 - **Arayüz** için `frontend/src/App.tsx`, harita için `frontend/src/RoadMap.tsx` dosyasından başlayın. Sunucu açıkken ikinci terminalde `npm --prefix frontend run dev` çalıştırın. Değişiklikleri [Vite ekranında](http://localhost:5173) izleyin.
 - **API** için `backend/main.py`, erişim hesabı için `backend/access.py` dosyasına bakın. [İstekleri tarayıcıdan deneyin](http://127.0.0.1:8000/docs). Test komutu `uv run --project backend --locked python -m pytest backend/tests -q`.
 - **Ortak veriler** için `shared/data` kullanın. Değişiklikleri göndermeden önce birbirinize bir giriş örneğini ve beklenen çıktıyı anlatın.
 
 ## 3D Bitlis
 
-[Şehir görünümünde](http://127.0.0.1:8000/#sehir) gerçek konumlara dayalı 8.904 bina izi ve 886 yol kesimi bulunur. **2D uydu** ile izleri karşılaştırın. **3D arazi** ile yükseltileri ve yakın görünümde cepheleri inceleyin. Bir binanın tabanına tıklayarak kaynağını görebilirsiniz. **Tüm alan** çalışma bölgesini gösterir.
+[Şehir görünümünde](http://127.0.0.1:8000/#sehir) gerçek konumlara dayalı 8.904 bina izi, 899 yol kesimi ve 91 kayıtlı yer bulunur. Hastane kısayollarıyla Bitlis ve Tatvan yerleşkelerine gidin. **BEÜ** kampüse odaklanır. Aramada **diş sağlığı**, **eczane** veya **Bitlis Kalesi** deneyin. Çatıya, cepheye veya bina izine tıklayıp kaynağı ve yaklaşık alanı görün.
 
-Bu katman Bitlis merkez ve Rahva çevresini kapsar. Arazi ve geometriler yereldir. Uydu görüntüsü internet gerektirir. Binaların yükseklikleri, cepheleri ve çatı karı temsilidir. [Kaynaklar, lisanslar ve kapsam](shared/data/real/city/README.md).
+**Uydu kar örtüsü** 9 Kasım görüntüsünü ve yol çevresindeki gözlemleri açar. **Çatılarda kar** yalnızca görsel bir ayardır. Arazi ve geometriler yereldir. Ayrıntılı Esri altlığı internet gerektirir. Binaların yükseklikleri ve cepheleri temsilidir. Kapsam kent merkezi ve Rahva çevresidir. [Kaynaklar, lisanslar ve kapsam](shared/data/real/city/README.md).
+
+## Kar arşivi
+
+**Yol görüntüsü** ekranında aynı konumda 10 Ekim ve 9 Kasım 2026 çekimleri arasında geçin. Muş-Bitlis yolunu listeden seçin. Yol çizgisinin bir bölümüne tıklayarak o kısmın sınıfını görün. 10 m görüntü ve 20 m yüzey sınıfları [yerel Sentinel-2B dosyalarından](shared/data/real/imagery/README.md) gelir. Yol çevresindeki çatı, tarla ve yamaç da piksele girebilir. 11 tünel veya örtülü kesimin tamamı belirsiz sayılır. 899 kesimin 526’sı en az bir kar veya buz pikseliyle kesişir. Aynı isimli yol kesimleri listede toplanır.
+
+**Aylara göre** ekranında ay ve ilçe veya bir harita hücresi seçin. [NASA MODIS](shared/data/real/snow-monthly.md) seçilen alandaki ortalama kar örtüsünü verir. **Kar yağışlı günler** seçili ilçe merkezinde [ERA5 modelinin](shared/data/real/snowfall-days.md) günde en az 0,1 cm yeni kar hesapladığı günlerin üç yıllık ortalamasını gösterir. Örneğin Bitlis merkez için şubatta %84 örtü ve 8 gün yeni kar yağışı hesaplanır. Bu üç yıl iklim normali sayılmaz.
+
+**Saha haberleri** [30 yayını](shared/data/real/field-records.json) tarihe ve kaynağa bağlar. Veriler ekibin `Bitlis_Karla_Mucadele_Arastirmasi_v0_1.md` dosyasından gelir. 23 kaydın yaklaşık konumu vardır. Yayın ayı kullanılır. Ayı netleşmeyen E030 ocak ve şubatta görünür, tüm kayıtlarda bir kez sayılır. Haberler kar örtüsü ve yağış hesaplarına katılmaz.
 
 ## İlçeler arası deneme
 
