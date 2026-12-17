@@ -222,7 +222,6 @@ export function SnowPanel({example}: {example?: string}) {
       </section>
     </RoadMap>
     <aside>
-      <p className="help">Modül 1 · Jürinin verdiği 7 hastaneli merkez, 16 kurgusal köy ve 30 yol. Kayıtlar burada tutulur.</p>
       <div className="levels">
         {levels.map((label, i) => <button key={label} disabled={busy} aria-pressed={i === data.level}
           onClick={() => chooseLevel(i)}>{label}</button>)}
@@ -245,11 +244,11 @@ export function SnowPanel({example}: {example?: string}) {
         <Route size={17}/>{road ? road.id + ' için etkiyi gör' : 'Hangi yol kapanırsa ne olur?'}
       </button>
       <details className="help">
-        <summary>Modül 1 · Deneme senaryosu nasıl hesaplanıyor?</summary>
-        <p>Kayıtlar, yarışma verisi ve elle yapılan değişiklikleri gösterir. Köyler ve yollar kurgusal. Hafif kar 1, yoğun kar 2, tipi 3 puan.
+        <summary>Kar senaryosu nasıl hesaplanıyor?</summary>
+        <p>Hafif kar 1, yoğun kar 2, tipi 3 puan.
           En yüksek rakım 2.000 m ve üzeriyse 1, yol asfaltsızsa 1 puan eklenir.
           3 puanda riskli, 4 ve üzerinde kapalı sayılır. Riskli yollar geçilebilir kabul edilir.
-          Senaryo kayıtları değiştirmez. Bu eşikler deneme amaçlıdır.</p>
+          Senaryo kayıtlı yol durumlarını değiştirmez.</p>
       </details>
       {message && <p role="status">{message}</p>}
       {selected ? <>
