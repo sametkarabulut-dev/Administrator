@@ -220,12 +220,14 @@ export default function CityMap() {
       </div>
     </section>
     <aside>
-      <h1>Ne yapmak istiyorsunuz?</h1>
+      <h1>{closures ? 'Kapalı yollar' : 'Bitlis haritası'}</h1>
+      {!closures && <>
       <div className="city-actions">
-        <a href="#modul2"><Route/><span>Hastane rotası bul<small>Başlangıç, araç ve saat seçin</small></span></a>
-        <a href="#modul1/yollar"><Waypoints/><span>Yol durumlarını yönet<small>Yolları filtreleyin, bir yol seçip güncelleyin</small></span></a>
-        <a href="#uydu"><Satellite/><span>Kar örtüsünü incele<small>Uydu görüntülerini karşılaştırın</small></span></a>
+        <a href="#modul2"><Route/><span>Hastane rotası bul</span></a>
+        <a href="#modul1/yollar"><Waypoints/><span>Yol durumlarını yönet</span></a>
+        <a href="#uydu"><Satellite/><span>Kar örtüsünü incele</span></a>
       </div>
+      </>}
       <CityClosures map={map} open={closures} toggle={open => {
         if (!open) return visit('Bitlis merkez')
         setWinter(false)
@@ -233,7 +235,8 @@ export default function CityMap() {
         setSelected(undefined)
         setSite(undefined)
       }}/>
-      {!flat && !closures && <label className="snow-toggle"><Snowflake size={17}/>Kar yağışı · Simülasyon
+      {!closures && <>
+      {!flat && <label className="snow-toggle"><Snowflake size={17}/>Kar yağışı · Simülasyon
         <input type="checkbox" checked={falling} onChange={e => setFalling(e.target.checked)}/>
       </label>}
       <div className="heading">
@@ -262,7 +265,7 @@ export default function CityMap() {
         </div>}
       </article>}
       <details>
-        <summary>İlçe merkezleri ve diğer yerler<ChevronDown size={16}/></summary>
+        <summary>İlçeler ve orman yolları<ChevronDown size={16}/></summary>
         <div className="city-places districts">
           {centers.map(item => <button key={item.osm} aria-pressed={!overview && district === item.district}
             onClick={() => focusSite(item)}>{item.name === 'Bitlis' ? 'Merkez' : item.name}</button>)}
@@ -280,7 +283,7 @@ export default function CityMap() {
         <button aria-pressed={flat} onClick={() => switchView(true)}>Uydu görüntüsü</button>
       </div>
       <details>
-        <summary><Layers size={16}/>Haritada neler görünsün?<ChevronDown size={16}/></summary>
+        <summary><Layers size={16}/>Katmanlar ve kar miktarı<ChevronDown size={16}/></summary>
         <label>Yer adları<input type="checkbox" checked={labels} onChange={() => setLabels(!labels)}/></label>
         <label>Binalar<input type="checkbox" checked={show} onChange={() => { setShow(!show); setSelected(undefined) }}/></label>
         <label>Yollar<input type="checkbox" checked={streets} onChange={() => setStreets(!streets)}/></label>
@@ -299,6 +302,7 @@ export default function CityMap() {
         <p>7 ilçe · 356 köy · 6.449 yol kesimi · {total.toLocaleString('tr-TR')} bina izi.</p>
         <p>Kat bilgisi eksikse bina yüksekliği tahmin edilir. 267 ağacın konumu kayıtlıdır. Diğer ağaçlar ormanlık alanlarda temsili olarak gösterilir.</p>
       </details>
+      </>}
     </aside>
   </main>
 }

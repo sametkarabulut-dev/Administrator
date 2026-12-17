@@ -105,3 +105,21 @@ em { font-style: normal; font-weight: 600; color: var(--green); background: #5fe
   .collapsed header > :not(button) { display: flex }
   .collapsed header { height: 54px; width: 100% }
 }
+aside .panel-caption, aside .hint, .row-note { color: var(--muted); font-size: 13px; line-height: 1.5 }
+.panel-caption { margin-bottom: 7px }
+.row-note { display: block; margin-top: 2px; font-weight: 400 }
+aside .hint { margin: 8px 0 }
+aside .explain { padding: 10px 0; font-size: 13px; border-bottom: 1px solid var(--line) }
+aside summary { line-height: 1.5 }
+aside summary:hover, .dismiss { color: var(--accent) }
+aside .dismiss { margin-left: auto; padding: 0 0 9px; font-size: 12px }
+aside button:focus-visible, aside summary:focus-visible, nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+.workspace nav button[aria-pressed=true] { background: #173746; border-color: #65caff80 }
+.routing aside .hour-select { flex: none; width: auto; padding: 7px; margin: 0; color: var(--accent) }
+.routing aside .journey strong { font-size: 16px; white-space: nowrap }
+.routing aside .journey .heading { flex-wrap: wrap; margin-bottom: 6px }
+.city .closures:has(.closed-list) { margin-top: 14px }
+.city .closures .closed-list { max-height: none; overflow: visible }
+.city .closed-list button { padding: 10px 6px; border-bottom: 1px solid var(--line) }
+@media (max-width: 510px) { .workspace nav svg { display: none } }
+@media (max-width: 370px) { .workspace nav button { font-size: 11px; padding: 3px } }

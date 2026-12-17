@@ -76,7 +76,7 @@ export function CityClosures({map, open, toggle}: {
   return <div className="closures">
     <button disabled={!map || (!data && !open)} aria-expanded={open} onClick={() => toggle(!open)}>
       <Ban size={17}/>{open ? 'Şehre dön' : error ? 'Yollar yüklenemedi' : data ?
-        hour + ' · ' + closed.length + ' kapalı yolu göster' : 'Yollar hesaplanıyor…'}
+        hour + ' · Kapalı yolları göster (' + closed.length + ')' : 'Yollar hesaplanıyor…'}
     </button>
     {open && <>
       <div className="heading"><small>15 Ocak 2027 · Şematik yollar</small>
@@ -84,6 +84,7 @@ export function CityClosures({map, open, toggle}: {
           {hours.map(h => <option key={h}>{h}</option>)}
         </select>
       </div>
+      <p>Saati değiştirin veya yakınlaşmak için bir yol seçin.</p>
       <strong role="status">{error ? 'Yollar yüklenemedi' : data ? closed.length + ' kapalı yol' : 'Hesaplanıyor…'}</strong>
       <div className="closed-list">{data && closed.map(r => {
         const pair = ends(data,r)

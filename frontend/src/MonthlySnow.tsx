@@ -189,7 +189,7 @@ export default function MonthlySnow({ tabs }: { tabs: ReactNode }) {
     <aside>
       {tabs}
       <div className="heading"><h1><Snowflake size={17}/> Aylık kar örtüsü</h1><small>2023–2025</small></div>
-      <p className="help">Haritadan bir hücre seçin. Yüzde, yaklaşık 5 km’lik hücrede karla kaplı ortalama alanı gösterir.</p>
+      <p className="help">Bir ay ve ilçe seçin. Yüzde, karla kaplı alanın ortalama oranıdır.</p>
       <div className="cover-focus" aria-live="polite">
         <div><strong>{location}</strong><small>{names[month - 1]} · {current.counts[selected]}/3 yıl</small></div>
         <b>{percent(current.values[selected])}</b>
@@ -209,8 +209,10 @@ export default function MonthlySnow({ tabs }: { tabs: ReactNode }) {
         <span><i style={{ width: (current.values[d.id] ?? 0) + '%' }}/></span>
         <b>{percent(current.values[d.id])}</b>
       </button>)}
-      <p className="help"><a href={snow.doi} target="_blank" rel="noreferrer">NASA GIBS · MODIS Terra</a> aylık
+      <details className="explain"><summary>Bu oran nasıl hesaplandı?</summary>
+      <p className="help">Yaklaşık 5 km’lik hücreler için <a href={snow.doi} target="_blank" rel="noreferrer">NASA GIBS · MODIS Terra</a> aylık
         görüntülerinden hesaplandı. Kar derinliği veya yolun kapanma olasılığını göstermez. Gri hücrelerde geçerli veri yoktur.</p>
+      </details>
       <FieldRecords month={month} map={map}/>
     </aside>
   </main>
