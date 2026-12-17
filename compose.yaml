@@ -18,6 +18,9 @@ services:
       timeout: 3s
       retries: 6
   agent:
+    env_file:
+      - path: ${USERPROFILE:-${HOME:-.}}/.kis-kalkani/deepseek.env
+        required: false
     build:
       context: .
       target: agent

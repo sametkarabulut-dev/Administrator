@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowUpRight, MessageCircleQuestion } from 'lucide-react'
 import places from '../../shared/data/competition/yerlesimler.json'
 import { answer, parseQuestion, type Answer } from './decision'
 import { loadRoute, type Dashboard } from './routing'
-import { diagram, states } from './snow'
-import { RoadMap } from './RoadMap'
+import CityMap from './CityMap'
+import { AgentRoute } from './AgentRoute'
 import './agent.css'
 
 const examples = [
@@ -15,14 +15,14 @@ const examples = [
 const demo = import.meta.env.MODE === 'jury'
 type ResponseData = {result:Answer, data:Dashboard}
 
-async function ask(soru:string,signal:AbortSignal):Promise<ResponseData> {
+async function ask(soru:string,signal:AbortSignal,yerel:boolean):Promise<ResponseData> {
   if (demo) {
     const params = parseQuestion(soru,[...places.merkezler,...places.koyler])
     const data = await loadRoute(new URLSearchParams(params).toString(),signal)
     return {result:answer(soru,params,{...data,hava_verisi:'senaryo'}),data}
   }
   const response = await fetch('/api/ajan?harita=true',{
-    method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({soru})
+    method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({soru,yerel})
   })
   const body = await response.json()
   if (!response.ok) throw Error(typeof body.detail==='string'?body.detail:'Ajan servisini kontrol edin.')
@@ -31,20 +31,19 @@ async function ask(soru:string,signal:AbortSignal):Promise<ResponseData> {
 
 export default function AgentPanel() {
   const [text,setText] = useState(examples[0])
-  const [request,setRequest] = useState({question:examples[0]})
+  const [request,setRequest] = useState({question:examples[0],initial:true})
   const [reply,setReply] = useState<ResponseData>()
   const [error,setError] = useState('')
-  const [selected,setSelected] = useState('')
   const data = reply?.data
   const result = reply?.result
-  const network = useMemo(()=>data && diagram(data),[data])
   const source = data?.settlements.find(p=>p.id===result?.kaynak)
-  const road = data?.roads.find(r=>r.id===selected)
-  const ids = (state:string)=>data?.roads.filter(r=>r.durum===state).map(r=>r.id) ?? []
   useEffect(()=>{
     const controller = new AbortController()
-    ask(request.question,controller.signal).then(value=>{
-      if (!controller.signal.aborted) setReply(value)
+    ask(request.question,controller.signal,request.initial).then(value=>{
+      if (controller.signal.aborted) return
+      setReply(value)
+      if (!request.initial && window.innerWidth<=850)
+        requestAnimationFrame(()=>document.querySelector('.agent .decision')?.scrollIntoView())
     }).catch(e=>{
       if (!controller.signal.aborted) setError(e instanceof TypeError || e instanceof SyntaxError
         ? 'Servise ulaşılamadı. Bağlantıyı kontrol edip tekrar deneyin.' : e.message)
@@ -53,20 +52,12 @@ export default function AgentPanel() {
   },[request])
   function submit(question:string) {
     setText(question)
-    setSelected('')
     setReply(undefined)
     setError('')
-    setRequest({question})
+    setRequest({question,initial:false})
   }
   return <main className="agent snow">
-    {network && result && source && <RoadMap network={network} closed={ids('kapali')} risky={ids('riskli')}
-      routeIds={result.rota} missing={result.hedef?[]:[source.ad]} affected={[source.ad]} selected={selected}
-      onRoad={setSelected}>
-      <div className="agent-key">{source.ad} · {result.saat} · {result.arac}
-        <b>{road ? road.id+' · '+states[road.durum]+' · '+road.skor+' puan' :
-          result.rota.join(' → ') || (result.hedef?'Başlangıçta hastane var':'ULAŞILAMAZ')}</b>
-      </div>
-    </RoadMap>}
+    <CityMap agent={map=>data && result && <AgentRoute map={map} data={data} result={result}/>}/>
     <aside>
       <h1><MessageCircleQuestion size={19}/> Karar ajanı</h1>
       <p className="hint">15 Ocak 2027 · Çıkış yerini, saati ve aracı yazın.</p>
@@ -82,8 +73,9 @@ export default function AgentPanel() {
           <div className="decision">
             <small>{source?.ad} · {result.saat} · {result.arac}</small>
             <b>{result.cevap}</b>
-            <small>{demo?'Tarayıcıdaki senaryo verisi':'Hava verisi · '+result.hava_verisi}</small>
+            <small>{demo?'Tarayıcıda hesaplandı':request.initial?'Örnek rota':result.model} · Hava {result.hava_verisi}</small>
           </div>
+          <p className="hint">3D rota temsilidir. Noktalı çizgiler senaryo noktalarını yol ağına bağlar.</p>
           <h2>Rota gerekçesi</h2>
           {result.gerekce.map(line=><p key={line}>{line}</p>)}
           <details><summary>JSON yanıtını göster</summary><pre>{JSON.stringify(result,null,2)}</pre></details>
