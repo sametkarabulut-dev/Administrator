@@ -19,7 +19,7 @@ function frame(view: Map, network: Network) {
   const desktop = view.getContainer().clientWidth > 850
   view.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], {
     padding: { left: desktop ? 428 : 38, right: desktop ? 95 : 54,
-      top: desktop ? 100 : 76, bottom: network.villages ? (desktop ? 179 : 130) : 56 },
+      top: desktop ? 100 : 65, bottom: network.villages ? (desktop ? 190 : 157) : 56 },
     duration: 0,
   })
 }
@@ -110,11 +110,16 @@ export function RoadMap({ network, closed, missing, risky, selected, onRoad, onP
       element.className = village ? 'village' : 'place'
       if (missing.includes(name)) element.classList.add('cut')
       else if (name === 'Bitlis') element.classList.add('center')
-      element.textContent = village ? '' : (network.villages ? '+ ' : '') + name
+      element.textContent = village ? '' : name
+      if (network.villages && !village) {
+        element.className = 'hospital'
+        element.textContent = '+'
+        element.dataset.name = name
+      }
       element.title = name
       element.setAttribute('aria-label', name)
       if (onPlace) element.onclick = () => onPlace(name)
-      return new Marker({ element, anchor: village ? 'center' : 'bottom' }).setLngLat(coords).addTo(map)
+      return new Marker({ element, anchor: network.villages ? 'center' : 'bottom' }).setLngLat(coords).addTo(map)
     })
     return () => { markers.forEach(marker => marker.remove()) }
   }, [map, network, closed, missing, risky, selected, onPlace])

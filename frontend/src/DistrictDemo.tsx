@@ -29,6 +29,7 @@ export function DistrictDemo() {
 
   if (!network) return <p role="status">{error || 'Yol ağı yükleniyor…'}</p>
   const districts = Object.keys(network.points).length - 1
+  const watching = new URLSearchParams(location.search).has('izle')
 
   return <main>
       <RoadMap network={network} closed={closed} missing={missing} />
@@ -39,7 +40,8 @@ export function DistrictDemo() {
             <RotateCcw size={15}/> Sıfırla
           </button>
         </div>
-        <p>Bir güzergâhı kapatıp Bitlis merkezden hangi ilçelere ulaşılabildiğini incele.</p>
+        <p>{watching ? 'Salt okunur görünüm · İlçe bağlantıları' :
+          'Bir güzergâhı kapatıp Bitlis merkezden hangi ilçelere ulaşılabildiğini incele.'}</p>
         <section className={'result' + (missing.length ? ' alert' : '')} aria-live="polite">
           <div className="metrics">
             <div>Erişilen ilçe<b>{districts - missing.length} / {districts}</b></div>
@@ -52,7 +54,7 @@ export function DistrictDemo() {
         {network.roads.map(road => {
           const blocked = closed.includes(road.id)
           const next = blocked ? closed.filter(id => id !== road.id) : [...closed, road.id]
-          return <button className="road" key={road.id} disabled={busy}
+          return <button className="road" key={road.id} disabled={busy || watching}
             aria-pressed={blocked} onClick={() => update(next)}>
             <span>{road.start} – {road.end}</span>
             <small>{road.km.toLocaleString('tr-TR')} km</small>

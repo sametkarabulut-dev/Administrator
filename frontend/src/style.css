@@ -48,6 +48,12 @@ summary::marker { color: var(--accent) }
 .center:hover { color: white }
 .village { width: 15px; height: 15px; padding: 0; border: 2px solid white; border-radius: 50% }
 .village:hover { background: var(--accent) }
+.hospital { width: 22px; height: 22px; border-radius: 50%; background: #ebfbff; border: 2px solid #114969; color: #123b50; font: 800 20px 'Inter Variable',sans-serif; box-shadow: 0 1px 6px #0007 }
+.hospital:hover { background: var(--accent) }
+.hospital::after { content: attr(data-name); position: absolute; top: 21px; color: white; text-shadow: 0 1px 3px #000, 0 0 4px #000; white-space: nowrap; font: 700 13px 'Inter Variable',sans-serif }
+.hospital[data-name="Bitlis Merkez"]::after, .hospital[data-name="Güroymak"]::after { right: 0 }
+.hospital[data-name="Hizan"]::after { top: 0; left: 22px }
+.hospital[data-name="Ahlat"]::after { left: 22px; top: 2px }
 .cut { background: #d43f34 }
 .village:is(:hover,:focus)::before { content: attr(title); background: #10283a; position: absolute; bottom: 15px; color: white; padding: 3px 8px; border-radius: 4px; white-space: nowrap }
 .heading, .road { justify-content: space-between }
@@ -66,7 +72,8 @@ p, footer { color: var(--muted); font-size: 13px; margin: 10px 0 14px }
 em { font-style: normal; font-weight: 600; color: var(--green); background: #5fe89c16; font-size: 11px; padding: 4px 8px; min-width: 50px; text-align: center; border-radius: 6px }
 [aria-pressed=true] em, .kapali { background: #f871711f; color: #ff968a }
 .riskli { color: #ffc080; background: #fea44420 }
-@media (max-width: 1000px) { nav > span { display: none } }
+@media (max-width: 1080px) { nav > span { display: none } }
+@media (min-width: 851px) and (max-width: 940px) { nav > button { padding: 9px } nav svg { display: none } }
 @media (max-width: 850px) {
   header, nav, aside, main, .map { position: relative; inset: auto; width: 100% }
   header { border-radius: 0; border: none; height: 54px; padding: 0 12px }
@@ -79,6 +86,9 @@ em { font-style: normal; font-weight: 600; color: var(--green); background: #5fe
   .legend { left: 8px; top: 8px; font-size: 11px; padding: 8px }
   .place { font-size: 10px; padding: 2px 3px }
   .village { width: 11px; height: 11px }
+  .hospital { width: 16px; height: 16px; padding: 0; font-size: 14px }
+  .hospital::after { top: 14px; font-size: 10px }
+  nav button { font-size: 12px; white-space: nowrap }
   aside { padding: 15px; border-radius: 0 }
   .collapsed aside { display: block }
   .collapsed header > :not(button) { display: flex }

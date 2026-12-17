@@ -1,0 +1,11 @@
+.city .heading small, .city .heading button, .city output { color: var(--accent); font-size: 12px }
+.city .heading h2 { margin: 0 }
+.city-places { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 6px }
+.city-places button { border: 1px solid var(--line); font-size: 13px; padding: 9px }
+.city label { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 7px 0; font-size: 13px }
+.city input[type=checkbox] { flex: none; margin-left: auto; width: 17px; height: 17px }
+.city input[type=range] { width: 100%; padding: 0; margin: 4px 0; cursor: pointer }
+.city output { margin-left: auto; font-weight: 650 }
+.city .metrics { margin-top: 14px }
+.city article small { display: block; margin-top: 8px }
+.city aside svg { color: var(--accent) }

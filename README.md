@@ -45,6 +45,12 @@ uv run --project backend --locked python -m uvicorn backend.main:app --port 8000
 - **API** için `backend/main.py`, erişim hesabı için `backend/access.py` dosyasına bakın. [İstekleri tarayıcıdan deneyin](http://127.0.0.1:8000/docs). Test komutu `uv run --project backend --locked python -m pytest backend/tests -q`.
 - **Ortak veriler** için `shared/data` kullanın. Değişiklikleri göndermeden önce birbirinize bir giriş örneğini ve beklenen çıktıyı anlatın.
 
+## 3D Bitlis
+
+[Şehir görünümünde](http://127.0.0.1:8000/#sehir) gerçek konumlara dayalı 8.904 bina izi ve 886 yol kesimi bulunur. **2D uydu** ile izleri karşılaştırın. **3D arazi** ile yükseltileri ve yakın görünümde cepheleri inceleyin. Bir binanın tabanına tıklayarak kaynağını görebilirsiniz. **Tüm alan** çalışma bölgesini gösterir.
+
+Bu katman Bitlis merkez ve Rahva çevresini kapsar. Arazi ve geometriler yereldir. Uydu görüntüsü internet gerektirir. Binaların yükseklikleri, cepheleri ve çatı karı temsilidir. [Kaynaklar, lisanslar ve kapsam](shared/data/real/city/README.md).
+
 ## İlçeler arası deneme
 
 Bitlis–Tatvan kapanınca Hizan üzerinden bağlantı sürer. Tatvan–Hizan da kapanınca bu sınırlı ağda Tatvan, Ahlat ve Adilcevaz’a rota kalmaz. Sıfırla ile denemeyi geri alın.

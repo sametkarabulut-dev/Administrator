@@ -5,6 +5,7 @@ import { analyze, diagram, record, states, type Analysis, type Link, type Place 
 import type { Network } from './api'
 
 const levels = ['Kayıtlar', 'Hafif', 'Yoğun', 'Tipi']
+const watching = new URLSearchParams(location.search).has('izle')
 type Places = Record<string, Place>
 type Select = (id: string) => void
 
@@ -83,7 +84,8 @@ function RoadDetails({ road, places, save, busy, level }: {
     <strong>{road.explanation}</strong>
     {road.restored && <p>Tek başına açılırsa hastaneye yeniden erişecek köyler
       {' · '}{road.restored.map(id => places[id].ad).join(', ') || 'Yok'}</p>}
-    {level > 0 ? <p>Yol durumunu düzenlemek için Kayıtlar’a dönün.</p> :
+    {watching ? <p>Canlı izleme · Değişiklikler ana bilgisayardan yapılır.</p> :
+      level > 0 ? <p>Yol durumunu düzenlemek için Kayıtlar’a dönün.</p> :
       <form onSubmit={e => { e.preventDefault(); save(new FormData(e.currentTarget)) }}>
         <h2>Yol durumunu güncelle</h2>
         <label>Yeni durum<select name="status" defaultValue={road.durum}>
@@ -123,6 +125,19 @@ export function SnowPanel() {
   }
 
   useEffect(() => { void refresh(0) }, [])
+  useEffect(() => {
+    if (!watching || !data || busy) return
+    let active = true
+    const timer = window.setInterval(async () => {
+      try {
+        const current = await analyze(data.level)
+        if (active && current.history.length !== data.history.length) setData(current)
+      } catch {
+        if (active) setMessage('Bağlantı bekleniyor…')
+      }
+    }, 2000)
+    return () => { active = false; window.clearInterval(timer) }
+  }, [busy, data])
   useEffect(() => {
     if (!playing || busy || !data) return
     if (data.level === 3) {
