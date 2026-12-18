@@ -18,15 +18,14 @@ services:
       timeout: 3s
       retries: 6
   agent:
-    env_file:
-      - path: ${USERPROFILE:-${HOME:-.}}/.kis-kalkani/deepseek.env
-        required: false
     build:
       context: .
       target: agent
     ports: ["127.0.0.1:8011:8001"]
     environment:
       CORE_URL: http://core:8000
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      SERVICE_KEY: ${SERVICE_KEY:-}
       HOST: 0.0.0.0
       SERVICE_KEY_FILE: /run/auth/key
     volumes:

@@ -7,9 +7,9 @@ import { interpret } from './deepseek.mjs'
 
 const places = [...locations.merkezler,...locations.koyler]
 const core = process.env.CORE_URL || 'http://127.0.0.1:8000'
-const key = () => process.env.SERVICE_KEY_FILE
+const key = () => process.env.SERVICE_KEY || (process.env.SERVICE_KEY_FILE
   ? readFileSync(process.env.SERVICE_KEY_FILE,'utf8').trim()
-  : process.env.SERVICE_KEY
+  : '')
 if (!key()) throw Error('Servis anahtarı gerekli.')
 
 createServer(async (req,res) => {

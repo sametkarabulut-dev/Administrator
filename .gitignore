@@ -4,6 +4,7 @@ dist/
 __pycache__/
 .pytest_cache/
 .env*
+!/.env.example
 *.local
 *.sqlite3*
 Mimari/.obsidian/
