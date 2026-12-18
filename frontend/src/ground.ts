@@ -1,3 +1,4 @@
+import { treeLimit, heightOnGrid } from './forest'
 import { LngLatBounds, MercatorCoordinate as Mercator, type Map as View } from 'maplibre-gl'
 import { BufferGeometry, CanvasTexture, DoubleSide, Float32BufferAttribute, ShaderMaterial } from 'three'
 import { landUrl, type CityData, type XY } from './province'
@@ -93,7 +94,7 @@ export function groundMaterial(view: View) {
 export type Plot = {
   box: LngLatBounds
   buildings: Building[]
-  trees: [number, number, number][]
+  trees: [number, number, number, number][]
   geometry: BufferGeometry
 }
 
@@ -184,39 +185,6 @@ export function makeGround(view: View, origin: Mercator, data: CityData, options
     ctx.restore()
   }
 
-  const cells = cell.getImageData(0,0,512,512).data
-  const trees: Plot['trees'] = []
-  function plant(x: number, y: number, scale: number) {
-    ctx.beginPath()
-    ctx.ellipse(x+1.5*scale, y-1.7*scale, 3.4*scale, 1.9*scale, -.72, 0, Math.PI*2)
-    ctx.fillStyle = '#12261859'
-    ctx.fill()
-    trees.push([x+(left-origin.x)/unit, y+(top-origin.y)/unit, scale])
-  }
-  if (options.trees) {
-    for (const point of data.trees(box)) {
-      const [x,y] = xy(point)
-      plant(x,y,1.05)
-    }
-    // Sabit dünya ızgarası sayesinde kamerayı kaydırınca ağaçların yerleri değişmez.
-    const step = 1 / 3250000
-    const fraction = Math.min(1, 10000 * step * step / (width * height))
-    for (let i = Math.floor(left/step); i*step < left + width; i++) {
-      for (let j = Math.floor(top/step); j*step < top + height; j++) {
-        const hash = Math.imul(i, 73856093) ^ Math.imul(j, 19349663)
-        const seed = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b) >>> 0
-        if (seed / 4294967296 >= fraction) continue
-        const x = ((i+.07+.86*(seed%97)/97)*step-left)/unit
-        const y = ((j+.07+.86*((seed>>>8)%97)/97)*step-top)/unit
-        if (x<0 || y<0 || x>=w || y>=h) continue
-        const red = cells[(Math.floor(y/h*512)*512+Math.floor(x/w*512))*4]
-        if (red === 66 || (red === 123 && seed%13 < 3)) plant(x, y, .8 + (seed%83)/110)
-      }
-    }
-  }
-  tex.needsUpdate = true
-  material.uniforms.phase.value = [(origin.x*31400000)%4096, (origin.y*31400000)%4096, unit*31400000]
-
   // Tek üçgen ağı tüm yolları ve zemini aynı kot örneklerine yatırır.
   const nx = Math.min(120, Math.max(16,Math.ceil(w/9)))
   const ny = Math.min(120, Math.max(16,Math.ceil(h/9)))
@@ -231,6 +199,42 @@ export function makeGround(view: View, origin: Mercator, data: CityData, options
       indices.push(k-nx-2, k-nx-1, k, k, k-1, k-nx-2)
     }
   }
+
+  const trees: Plot['trees'] = []
+  function plant(x: number, y: number, scale: number) {
+    if (trees.length >= treeLimit) return
+    const z = heightOnGrid(vertices,nx,ny,x/w,y/h)
+    ctx.beginPath()
+    ctx.ellipse(x+1.5*scale, y-1.7*scale, 3.4*scale, 1.9*scale, -.72, 0, Math.PI*2)
+    ctx.fillStyle = '#12261859'
+    ctx.fill()
+    trees.push([x+(left-origin.x)/unit, y+(top-origin.y)/unit, z, scale])
+  }
+  if (options.trees) {
+    const cells = cell.getImageData(0,0,512,512).data
+    for (const point of data.trees(box)) {
+      const [x,y] = xy(point)
+      plant(x,y,1.05)
+    }
+    // Sabit dünya ızgarası sayesinde kamerayı kaydırınca ağaçların yerleri değişmez.
+    const step = 1 / 3250000
+    const fraction = Math.min(1, treeLimit * step * step / (width * height))
+    for (let i = Math.floor(left/step); i*step < left + width; i++) {
+      for (let j = Math.floor(top/step); j*step < top + height; j++) {
+        const hash = Math.imul(i, 73856093) ^ Math.imul(j, 19349663)
+        const seed = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b) >>> 0
+        if (seed / 4294967296 >= fraction) continue
+        const x = ((i+.07+.86*(seed%97)/97)*step-left)/unit
+        const y = ((j+.07+.86*((seed>>>8)%97)/97)*step-top)/unit
+        if (x<0 || y<0 || x>=w || y>=h) continue
+        const red = cells[(Math.floor(y/h*512)*512+Math.floor(x/w*512))*4]
+        if (red === 66 || (red === 123 && seed%13 < 3)) plant(x, y, .89 + (seed%83)/245)
+      }
+    }
+  }
+  tex.needsUpdate = true
+  material.uniforms.phase.value = [(origin.x*31400000)%4096, (origin.y*31400000)%4096, unit*31400000]
+
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute(vertices,3))
   geometry.setAttribute('uv', new Float32BufferAttribute(uv,2))

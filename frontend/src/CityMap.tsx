@@ -112,7 +112,7 @@ export default function CityMap({agent}: {agent?:(map:Map)=>React.ReactNode} = {
         : 'Bazı harita verileri yüklenemedi.')
     })
     view.once('style.load', async () => {
-      view.addImage('pines', forestPattern())
+      view.addImage('pines', forestPattern(options.current.snow))
       view.setTerrain(terrain)
       try {
         const data = await loadProvince(view, request.signal)
@@ -189,10 +189,15 @@ export default function CityMap({agent}: {agent?:(map:Map)=>React.ReactNode} = {
   }, [map, show, selected, site])
 
   useEffect(() => {
+    const previous = options.current.snow
     options.current.snow = snow / 100
     map?.setPaintProperty('land', 'raster-brightness-min', snow / 180)
     map?.setPaintProperty('land', 'raster-saturation', -snow / 140)
     map?.triggerRepaint()
+    if (!map || previous === options.current.snow) return
+    // Kar sürgüsünü hareket ettirirken uzak orman dokusunu her karede üretme.
+    const timer = setTimeout(() => map.updateImage('pines', forestPattern(snow / 100)), 120)
+    return () => clearTimeout(timer)
   }, [map, snow])
 
   function revealMap() {
