@@ -5,6 +5,8 @@ import { createTrees } from './cityTrees'
 import { groundMaterial, makeGround } from './ground'
 import { coversView } from './cityFrame'
 import type { CityData } from './province'
+import { createClearance } from './clearance'
+import type { Operation } from './snowMotion'
 
 export type Building = {
   type: 'Feature'
@@ -26,7 +28,7 @@ export function displayHeight({ levels, area, kind }: Building['properties']) {
 }
 
 export const DETAIL_ZOOM = 16
-export type CityOptions = { buildings: boolean, trees: boolean, streets: boolean, winter: boolean, snow: number, flat: boolean, selected?: number }
+export type CityOptions = { buildings: boolean, trees: boolean, streets: boolean, winter: boolean, snow: number, flat: boolean, selected?: number, operation?: Operation }
 
 // Uzakta MapLibre blokları, yakında tek bir Three.js ağı çizilir.
 export function cityLayer(view: CityMap, data: CityData, options: CityOptions) {
@@ -43,6 +45,8 @@ export function cityLayer(view: CityMap, data: CityData, options: CityOptions) {
   let origin = MercatorCoordinate.fromLngLat(view.getCenter())
   const local = new Matrix4()
   let dirty = true, removed = false
+  let clearance: ReturnType<typeof createClearance> | undefined
+  let heightAt: ReturnType<typeof makeGround>['heightAt']
   let frame: { box: ReturnType<CityMap['getBounds']>, zoom: number, time: number } | undefined
 
   function refresh() {
@@ -56,6 +60,8 @@ export function cityLayer(view: CityMap, data: CityData, options: CityOptions) {
     const scale = center.meterInMercatorCoordinateUnits()
     local.makeScale(scale, scale, scale).setPosition(center.x, center.y, 0)
     const plot = makeGround(view, origin, data, options, ground.material, refresh)
+    heightAt = plot.heightAt
+    clearance?.align(origin, heightAt)
     ground.geometry.dispose()
     ground.geometry = plot.geometry
     mesh.geometry.dispose()
@@ -105,9 +111,17 @@ export function cityLayer(view: CityMap, data: CityData, options: CityOptions) {
         }
       } else if (dirty && !view.isMoving()) rebuild(MercatorCoordinate.fromLngLat(view.getCenter()))
       if (!ground.geometry.index) return
+      const job = options.operation
+      if (clearance?.section !== job?.section) {
+        clearance?.dispose()
+        clearance = job && createClearance(scene, job.section)
+        clearance?.align(origin, heightAt)
+      }
+      if (job) clearance?.update(job.time)
       camera.projectionMatrix.fromArray(args.defaultProjectionData.mainMatrix).multiply(local)
       trees.setSnow(options.snow)
       ground.material.uniforms.snow.value = options.snow
+      ground.material.uniforms.storm.value = job ? .94 : 0
       material.uniforms.snow.value = options.snow
       material.uniforms.selected.value = options.selected ?? -1
       renderer.resetState()
@@ -124,6 +138,7 @@ export function cityLayer(view: CityMap, data: CityData, options: CityOptions) {
       ground.material.dispose()
       ground.geometry.dispose()
       trees.dispose()
+      clearance?.dispose()
       renderer.dispose()
     },
   }

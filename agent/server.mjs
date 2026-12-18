@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import locations from '../shared/data/competition/yerlesimler.json' with { type:'json' }
 import { parseQuestion, answer, QuestionError } from '../frontend/src/decision.ts'
-import { interpret } from './deepseek.mjs'
+import { interpret, chat } from './deepseek.mjs'
 
 const places = [...locations.merkezler,...locations.koyler]
 const core = process.env.CORE_URL || 'http://127.0.0.1:8000'
@@ -20,17 +20,26 @@ createServer(async (req,res) => {
     res.end(JSON.stringify(body))
   }
   if (req.method==='GET' && req.url==='/health') return send(200,{status:'ok',service:'agent'})
-  if (req.method!=='POST'||!['/sor','/sor?map=1'].includes(req.url)) return send(404,{detail:'POST /sor kullanın.'})
+  if (req.method!=='POST'||!['/sor','/sor?map=1','/sohbet'].includes(req.url)) return send(404,{detail:'POST /sor kullanın.'})
+  const chatting = req.url==='/sohbet'
+  if (chatting && req.headers['x-service-key']!==key()) return send(401,{detail:'Servis anahtarı geçersiz.'})
   log('alındı')
   try {
     let body=''
     req.setEncoding('utf8')
     for await (const chunk of req) {
       body+=chunk
-      if (body.length>4096) throw new QuestionError('İstek çok büyük.')
+      if (body.length>(chatting?16000:4096)) throw new QuestionError('İstek çok büyük.')
     }
     let request
     try { request=JSON.parse(body) } catch { throw new QuestionError('Geçerli JSON gönderin.') }
+    if (chatting) {
+      if (!process.env.DEEPSEEK_API_KEY) return send(503,{detail:'DeepSeek yapılandırılmadı.'})
+      log('sohbet başladı')
+      const cevap = await chat(request?.messages)
+      log('sohbet yanıtı')
+      return send(200,{cevap})
+    }
     const question=request?.soru
     if (typeof question!=='string'||!question.trim()||question.length>500)
       throw new QuestionError('1–500 karakterlik bir soru yazın.')
@@ -66,6 +75,6 @@ createServer(async (req,res) => {
   } catch (error) {
     const input=error instanceof QuestionError
     log('hata',{type:error.name,status:input?400:502})
-    send(input?400:502,{detail:input?error.message:'Çekirdek servis yanıtı alınamadı.'})
+    send(input?400:502,{detail:input?error.message:chatting?'DeepSeek yanıtı alınamadı.':'Çekirdek servis yanıtı alınamadı.'})
   }
 }).listen(8001,process.env.HOST||'127.0.0.1')

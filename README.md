@@ -81,7 +81,8 @@ Invoke-RestMethod http://127.0.0.1:8011/sor -Method Post -ContentType applicatio
 - [Motor](backend/risk.py) yol durumlarını ve en düşük maliyeti hesaplar. Ajan sayıları değiştirmeden kullanır. Ulaşım yoksa çıkıştan erişilen bölgenin sınırındaki geçilemeyen yolları açıklar. Mevcut 23 düğümlü graf için bu açıklama en kötü O(V × E) sürer.
 - [Hava katmanı](backend/weather.py) 15 Ocak 2027 için 168 kaydı doğrular. Dosya kayıp veya bozuksa aynı saat için son sağlam veri kullanılır. Hem cevap hem `hava_verisi` alanı bunu belirtir. Hiç geçerli veri yoksa 503 döner. Compose içinde önbellek ve SQLite `records` biriminde kalır. `güncel` senaryo dosyasının okunabildiği anlamına gelir.
 - Kesinti deneyi için yalnızca test konteynerinde `docker compose exec core mv shared/data/competition/hava.json /tmp/hava.json` çalıştırıp aynı soruyu sorun. Ardından `docker compose exec core mv /tmp/hava.json shared/data/competition/hava.json` ile geri yükleyin. Bilgisayardaki JSON değişmez.
-- [Canlı demo](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/#modul3) yerel çözümleyiciyi ve tarayıcıdaki senaryo motorunu kullanır. DeepSeek, servisler, kimlik doğrulama, kalıcı önbellek ve loglar sunucu kurulumunda incelenebilir.
+- [Canlı demo](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/#modul3) yerel çözümleyiciyi ve tarayıcıdaki senaryo motorunu kullanır. Uyarının altındaki **DeepSeek’e bağlan** düğmesi DeepSeek’in web sohbetini yeni sekmede açar.
+- [Yerel uygulamada](http://127.0.0.1:8010/#modul3) aynı düğme son soruyu gönderir ve panel içinde sohbet başlatır. `POST /api/sohbet` son beş mesajı ajan üzerinden DeepSeek’e iletir. Anahtar yalnızca sunucudadır. Sohbet, risk ve rota sonuçlarını değiştiremez.
 
 ## Modül 2 · Risk ve en yakın hastane
 
@@ -208,6 +209,10 @@ Obsidian’da **Klasörü kasa olarak aç** ile [Mimari](Mimari/) klasörünü s
 - **Ortak veriler** için `shared/data` kullanın. Değişiklikleri göndermeden önce birbirinize bir giriş örneğini ve beklenen çıktıyı anlatın.
 
 ## 3D Bitlis
+
+**[Kar simülasyonunu başlat](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/#sehir/tipi)** ya da **Yollar** ekranında oynat düğmesine bas. Tipide yeni kapanan yollardan birini seç. Seçili kesitte kar birikir, araçlar durur, kepçe geçiş açınca kuyruk çözülür. Aşamaları seçerek zamanı geri sarabilirsin. Y16 için 3D yol geometrisi bulunmuyor. Araçlar, kar miktarı ve süreler görsel senaryodur. SQLite ve rota hesabı değişmez.
+
+[Hareket hesabı](frontend/src/snowMotion.ts) yolun n koordinatını tarayarak en fazla 80 metrelik bir kesit seçer. [3D katman](frontend/src/clearance.ts) aynı örnekleri kar, kepçe ve araçlar için kullanır. Kare başına iş sabit sayıda araç ve kar noktasıyla sınırlıdır.
 
 **Kapalı yolları göster** seçilen saatte Modül 2’nin kapalı saydığı bağlantıları kırmızı çizer. Çizgiyi veya liste satırını seçtiğinizde harita iki uca yaklaşır. Yarışma dosyalarında yalnızca uç koordinatları bulunduğu için çizgi şematiktir.
 

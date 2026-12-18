@@ -12,6 +12,15 @@
 .agent small { color:#c7d6df }
 .agent p, .agent summary { font-size:14px; line-height:1.5 }
 .agent p[role=alert] { color:#ffafaa }
+.chat-help { padding:14px; margin:12px 0; border:1px solid #416274; border-radius:12px; background:#16232c; display:grid; gap:10px }
+.chat-help a { color:#85d7ff; text-align:center; text-decoration:none; font-weight:650 }
+.chat-help a.ask { display:block; border-radius:8px }
+.chat-help .thread { max-height:275px; overflow-y:auto; display:grid; gap:9px; scrollbar-width:thin }
+.chat-help .thread div { padding:9px 12px; border-radius:10px; background:#213744; white-space:pre-wrap; overflow-wrap:anywhere; font-size:13px }
+.chat-help .thread .user { background:#334955; margin-left:22px }
+.chat-help .thread small { display:block; color:var(--accent); margin-bottom:4px }
+.chat-help form { display:grid; gap:8px }
+.chat-help .heading { justify-content:space-between }
 .agent section p { border-bottom:1px solid var(--line); padding-bottom:10px }
 .agent pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px; line-height:1.6 }
 .agent-key { position:absolute; bottom:42px; right:16px; background:#101d26f5; border:1px solid #456575; border-radius:14px; padding:12px; font-size:14px; max-width:calc(100% - 32px); box-shadow:var(--shadow) }

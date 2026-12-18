@@ -28,7 +28,7 @@ function App() {
   const [screen, example] = path.split('/')
   const [hidden, setHidden] = useState(false)
   const [detail, setDetail] = useState(false)
-  const canBack = detail || screen !== 'sehir' || history.state?.internal
+  const canBack = detail || screen !== 'sehir' || example === 'tipi' || history.state?.internal
   function back() {
     setHidden(false)
     if (history.state?.detail || history.state?.internal) history.back()
@@ -93,7 +93,7 @@ function App() {
       <button aria-pressed={screen === 'modul3'} onClick={() => location.hash = 'modul3'}><MessageCircleQuestion size={17}/>Ajan</button>
     </nav>
     <Suspense fallback={<p>Harita yükleniyor…</p>}>
-      {screen === 'sehir' && <CityMap key={path} lake={example === 'gol'}/>}
+      {screen === 'sehir' && <CityMap key={path} lake={example === 'gol'} storm={example === 'tipi'}/>}
       {screen === 'uydu' && <SatelliteRoads tabs={tabs}/>}
       {screen === 'aylar' && <MonthlySnow tabs={tabs}/>}
       {screen === 'model' && <SnowModel tabs={tabs}/>}
