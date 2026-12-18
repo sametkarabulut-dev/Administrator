@@ -86,6 +86,12 @@ S1 uygulanmış ve başka değişiklik yapılmamışsa Y17 kapanınca 840 kişi 
 
 23 düğüm için en yakın düğüm doğrusal taramayla seçilir. V düğüm ve E yol için bir tarama O(V² + E), rota dizilerini kopyalama en kötü O(E × V) ek zaman alır. Başlangıç ve her yol için toplam E + 1 tarama yapılır. Bağımsız Bellman-Ford kontrolü için `node --test frontend/tests/impact.test.mjs` çalıştırın.
 
+## S4 · Valilik kararı
+
+[Bozdağ 05.00 örneğini açın](http://127.0.0.1:8010/#modul2/s4) ve saati 06.00 yaparak gece puanının kalkmasını izleyin.
+Rota panelindeki S4 seçeneği, 22.00 dahil 06.00 hariç 1800 m ve üzerindeki yollara bir puan ekler. Toprak yolda sıcaklık 0 °C üstündeyse bir puan daha eklenir.
+`/api/risk`, `/api/rota` ve `/api/modul2` için `&s4=true` kullanın. Varsayılan sorgular ve ajan Modül 2 kurallarını korur.
+
 ## S1 · Fırtına uyarısı 2027/03
 
 `uv run --project backend --locked python -m backend.s1` özgün yarışma dosyaları ile [kapatma listesini](shared/data/competition/S1_kapatma_listesi.json) okur. Y12 zaten kapalıdır. Yedi hastaneden başlayan BFS açık ve riskli yolları iki yönde tarar. Ulaşılamayan köyler K03 Çatakbaşı (180), K04 Yaylakonak (95), K05 Dereboyu (520) ve K08 Sarıçiçek (120). **Toplam 915 kişi.** Hava verisi kullanılmaz. Zaman ve bellek maliyeti O(V + E).
