@@ -22,7 +22,7 @@ app = FastAPI(title="Kış Kalkanı | Bitlis")
 app.include_router(router)
 app.include_router(risk_router)
 SERVICE_KEY = os.getenv("SERVICE_KEY") or secrets.token_hex(32)
-if key_file := os.getenv("SERVICE_KEY_FILE"):
+if not os.getenv("SERVICE_KEY") and (key_file := os.getenv("SERVICE_KEY_FILE")):
     Path(key_file).write_text(SERVICE_KEY, encoding="utf8")
 
 
