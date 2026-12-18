@@ -54,7 +54,15 @@ def ask(question: Question, harita: bool = False):
         with urlopen(request, timeout=18) as response:
             return json.load(response)
     except HTTPError as error:
-        raise HTTPException(error.code, json.load(error)["detail"]) from error
+        # Proxy hata sayfası veya bozuk JSON istemciye sızmasın.
+        try:
+            payload = json.load(error)
+        except ValueError:
+            payload = None
+        detail = payload.get("detail") if isinstance(payload, dict) else None
+        if error.code in (400, 502, 503) and isinstance(detail, str) and detail.strip():
+            raise HTTPException(error.code, detail) from error
+        raise HTTPException(502, "Ajan geçerli bir hata yanıtı döndürmedi.") from error
     except (URLError, TimeoutError, ValueError) as error:
         raise HTTPException(503, "Ajan servisine ulaşılamadı.") from error
 

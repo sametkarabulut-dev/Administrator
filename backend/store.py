@@ -52,37 +52,48 @@ def insert_records(db, places, roads):
 
 
 @contextmanager
-def transaction():
+def transaction(*, read_only=False):
     with closing(sqlite3.connect(DB_PATH)) as db, db:
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys = ON")
-        # Eşzamanlı iki işlem aynı eski durumdan yola çıkmasın.
-        db.execute("BEGIN IMMEDIATE")
-        seed(db)
+        # İlk kurulum ve yazarlarda eski durum ile geçmiş aynı kilit altında kalır.
+        # Hazır depoda okuyucu, devam eden yazımı beklemeden son tutarlı sürümü görür.
+        if read_only and db.execute("PRAGMA user_version").fetchone()[0] == 2:
+            db.execute("PRAGMA query_only = ON")
+            db.execute("BEGIN")
+        else:
+            db.execute("BEGIN IMMEDIATE")
+            seed(db)
         yield db
 
 
-def _snapshot(db):
+def _snapshot(db, *, latest_only=False):
     settlements = [dict(row) for row in db.execute("""SELECT id, ad, ilce, rakim_m, lat, lon, hastane, nufus
                                                        FROM settlements ORDER BY rowid""")]
     for place in settlements:
         place["hastane"] = bool(place["hastane"])
         if place["nufus"] is None:
             del place["nufus"]
+    # Rota için yol başına son bildirim yeterli. Geçmiş ekranı tüm satırları alır.
+    history_sql = "SELECT * FROM history ORDER BY rowid DESC"
+    if latest_only:
+        history_sql = """SELECT * FROM history WHERE rowid IN
+                         (SELECT max(rowid) FROM history GROUP BY road_id)
+                         ORDER BY rowid DESC"""
     return {
         "settlements": settlements,
         "roads": [dict(row) for row in db.execute("SELECT * FROM yollar ORDER BY rowid")],
-        "history": [dict(row) for row in db.execute("SELECT * FROM history ORDER BY rowid DESC")],
+        "history": [dict(row) for row in db.execute(history_sql)],
     }
 
 
-def snapshot():
-    with transaction() as db:
-        return _snapshot(db)
+def snapshot(*, latest_only=False):
+    with transaction(read_only=True) as db:
+        return _snapshot(db, latest_only=latest_only)
 
 
 def get_road(road_id):
-    with transaction() as db:
+    with transaction(read_only=True) as db:
         row = db.execute("SELECT * FROM yollar WHERE id = ?", (road_id,)).fetchone()
         return dict(row) if row else None
 

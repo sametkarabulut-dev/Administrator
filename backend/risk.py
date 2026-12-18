@@ -104,19 +104,19 @@ def nearest(places, roads, source, vehicle):
 
 @router.get("/risk")
 def risks(saat: str, s1: bool = False, s4: bool = False):
-    return hourly(snapshot(), hour(saat), s1, s4=s4)
+    return hourly(snapshot(latest_only=True), hour(saat), s1, s4=s4)
 
 
 @router.get("/rota")
 def route(kaynak: str, arac: Vehicle, saat: str, s1: bool = False, s4: bool = False):
-    data = snapshot()
+    data = snapshot(latest_only=True)
     roads = hourly(data, hour(saat), s1, s4=s4)
     return nearest(data["settlements"], roads, kaynak, arac)
 
 
 @router.get("/modul2")
 def dashboard(kaynak: str, arac: Vehicle, saat: str, s1: bool = False, s4: bool = False):
-    data = snapshot()
+    data = snapshot(latest_only=True)
     records, status = latest()
     roads = hourly(data, hour(saat), s1, records, s4=s4)
     places = data["settlements"]
