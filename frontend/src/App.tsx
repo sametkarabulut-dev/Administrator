@@ -93,7 +93,7 @@ function App() {
       <button aria-pressed={screen === 'modul3'} onClick={() => location.hash = 'modul3'}><MessageCircleQuestion size={17}/>Ajan</button>
     </nav>
     <Suspense fallback={<p>Harita yükleniyor…</p>}>
-      {screen === 'sehir' && <CityMap/>}
+      {screen === 'sehir' && <CityMap key={path} lake={example === 'gol'}/>}
       {screen === 'uydu' && <SatelliteRoads tabs={tabs}/>}
       {screen === 'aylar' && <MonthlySnow tabs={tabs}/>}
       {screen === 'model' && <SnowModel tabs={tabs}/>}

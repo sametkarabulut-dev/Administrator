@@ -91,6 +91,8 @@ export function SitePicker({ onPick }: Pick) {
 type Label = { site: Site, x: number, y: number }
 
 // Önce yakınlaştırma ve görünür sınırları kontrol et. En fazla sekiz düğme çiz.
+export const lakeCenter: [number, number] = [42.63, 38.56]
+
 export function SiteLabels({ map, active, onPick }: Pick & { map: View, active?: Site }) {
   const [labels, setLabels] = useState<Label[]>([])
   useEffect(() => {
@@ -124,7 +126,12 @@ export function SiteLabels({ map, active, onPick }: Pick & { map: View, active?:
       map.off('idle', position)
     }
   }, [map, active])
+  const lake = map.getZoom() < 13 && map.getBounds().contains(lakeCenter) ? map.project(lakeCenter) : null
   return <div className="city-labels">
+    {lake && <span className="lake-sign" aria-hidden="true" style={{
+      left: lake.x, top: lake.y,
+      fontSize: Math.min(48, map.getContainer().clientWidth / 12, 13 * 2 ** (map.getZoom() - 7.5))
+    }}>CODENIGHT</span>}
     {labels.map(({ site, x, y }) => <button key={site.osm} title={site.name} aria-pressed={site === active}
       data-type={site.group} onClick={() => onPick(site)}
       style={{ transform: 'translate(' + x + 'px,' + y + 'px) translate(-50%, -100%)' }}>
