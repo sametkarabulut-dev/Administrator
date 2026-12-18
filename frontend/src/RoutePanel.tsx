@@ -7,19 +7,20 @@ import type { Network } from './api'
 import './routing.css'
 
 const hours = Array.from({length: 24}, (_, i) => String(i).padStart(2, '0') + ':00')
-const factors: Record<string, string> = { tip: 'Yol tipi', kar: 'Kar', ruzgar: 'Rüzgâr', rakim: 'Rakım', buzlanma: 'Buzlanma' }
+const factors: Record<string, string> = { tip: 'Yol tipi', kar: 'Kar', ruzgar: 'Rüzgâr', rakim: 'Rakım', buzlanma: 'Buzlanma', gece: 'Gece', camur: 'Çamur' }
 
 export default function RoutePanel({example}: {example?: string}) {
-  const [source, setSource] = useState(example === 'K09' ? 'K09' : 'K06')
+  const [source, setSource] = useState(example === 's4' ? 'K15' : example === 'K09' ? 'K09' : 'K06')
   const [vehicle, setVehicle] = useState(example === 'K09' ? 'standart' : '4x4')
-  const [hour, setHour] = useState(example === 'gece' ? 3 : example === 'hava' ? 5 : 7)
+  const [hour, setHour] = useState(example === 'gece' ? 3 : example === 'hava' || example === 's4' ? 5 : 7)
+  const [s4, setS4] = useState(example === 's4')
   const [filter, setFilter] = useState('')
   const [storm, setStorm] = useState(example === 's1')
   const [selected, setSelected] = useState(example === 'hava' ? 'Y04' : example === 'Y14' ? 'Y14' : '')
   const [network, setNetwork] = useState<Network>()
   const [result, setResult] = useState<{query: string, data: Dashboard}>()
   const [error, setError] = useState(false)
-  const query = new URLSearchParams({ kaynak: source, arac: vehicle, saat: hours[hour], s1: String(storm) }).toString()
+  const query = new URLSearchParams({ kaynak: source, arac: vehicle, saat: hours[hour], s1: String(storm), s4: String(s4) }).toString()
 
   useEffect(() => {
     const request = new AbortController()
@@ -83,6 +84,8 @@ export default function RoutePanel({example}: {example?: string}) {
           onClick={()=>{setVehicle(v);setSelected('')}}>{v==='standart'?'Standart':'4x4 · Ambulans'}</button>)}
       </div>
       <label className="storm"><input type="checkbox" checked={storm} onChange={e=>setStorm(e.target.checked)}/> Fırtına kapanışlarını ekle (S1)</label>
+      <label className="storm"><input type="checkbox" checked={s4} onChange={e=>setS4(e.target.checked)}/> Gece ve çamur kurallarını uygula (S4)</label>
+      {s4 && <p className="hint">22.00’den 06.00’ya kadar 1800 m ve üstünde +1. Toprak yolda 0 °C üzerinde +1.</p>}
       <section className="journey" aria-live="polite">
         {!ready ? error ? 'Rota güncellenemedi.' : 'Hesaplanıyor…' : !route.hedef ?
           <><b className="alert">ULAŞILAMAZ</b><p>Bu saatte seçilen araçla hastane bağlantısı yok.</p></> :

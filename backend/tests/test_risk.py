@@ -84,3 +84,33 @@ def test_cheaper_hospital_wins_after_risk_penalty():
     roads = [dict(id="Y1", baslangic="K", bitis="A", uzunluk_km=5, durum="riskli"),
              dict(id="Y2", baslangic="K", bitis="B", uzunluk_km=6, durum="acik")]
     assert nearest(places, roads, "K", "4x4")["hedef"] == "B"
+
+
+@pytest.mark.parametrize("source,hour,target,cost,path", [
+    ("K15", "05", None, None, []),
+    ("K15", "06", "GUR", 19.5, ["Y29", "Y28"]),
+    ("K10", "01", "AHL", 30, ["Y24", "Y23"]),
+    ("K12", "23", "ADC", 25, ["Y26", "Y25"]),
+])
+def test_s4_routes(client, source, hour, target, cost, path):
+    params = dict(kaynak=source, saat=hour, arac="4x4", s4=True)
+    route = client.get("/api/rota", params=params).json()
+    assert (route["hedef"], route["maliyet"], route["yollar"]) == (target, cost, path)
+    assert client.get("/api/modul2", params=params).json()["route"] == route
+
+
+def test_s4_mud_is_opt_in(client):
+    for extra, score, status in [("&s4=true", 5, "kapali"), ("", 4, "riskli")]:
+        roads = client.get("/api/risk?saat=12" + extra).json()
+        road = next(r for r in roads if r["id"] == "Y22")
+        assert (road["skor"], road["durum"]) == (score, status)
+
+
+@pytest.mark.parametrize("hour,height,temp,kind,bonus", [
+    (21, 1800, 0, "toprak", 0), (22, 1800, 1, "toprak", 2),
+    (0, 1799, 1, "asfalt", 0), (5, 1800, 0, "toprak", 1), (6, 1800, 0, "toprak", 0),
+])
+def test_s4_thresholds(hour, height, temp, kind, bonus):
+    road = dict(tip=kind, en_yuksek_rakim_m=height, durum="acik")
+    weather = dict(kar_cm=0, ruzgar_kmh=0, sicaklik_c=temp, zaman=f"2027-01-15T{hour:02}:00")
+    assert risk(road, weather, s4=True)["skor"] == risk(road, weather)["skor"] + bonus
