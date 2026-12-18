@@ -123,3 +123,13 @@ aside button:focus-visible, aside summary:focus-visible, nav button:focus-visibl
 .city .closed-list button { padding: 10px 6px; border-bottom: 1px solid var(--line) }
 @media (max-width: 510px) { .workspace nav svg { display: none } }
 @media (max-width: 370px) { .workspace nav button { font-size: 11px; padding: 3px } }
+
+header button.go-back { display: flex; gap: 4px; background: #173746; border-color: #65caff80; color: var(--accent) }
+header button.go-back:hover { background: #245268 }
+@media (min-width: 851px) {
+  .collapsed:has(.go-back) .legend { left: 145px }
+}
+@media (max-width: 850px) {
+  .workspace header { position: sticky; top: 0; z-index: 10 }
+  .workspace aside { scroll-margin-top: 54px }
+}

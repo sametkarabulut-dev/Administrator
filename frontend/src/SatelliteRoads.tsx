@@ -1,3 +1,4 @@
+import { useBack } from './useBack'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Crosshair, Eye, EyeOff, Minus, Plus, Satellite, X } from 'lucide-react'
 import { LngLatBounds, Map as MapLibre, type FilterSpecification, type StyleSpecification } from 'maplibre-gl'
@@ -149,6 +150,7 @@ export default function SatelliteRoads({ tabs }: { tabs: ReactNode }) {
     return () => { map.off('zoomend', zoom) }
   }, [map, after, lines, selected, detail, solo, warning])
 
+  useBack(Boolean(selectedName), () => focus())
   useRoadInspection(map, lines, setSelectedName, after)
   const filtered = roads.filter(road => query ? road.name.toLocaleLowerCase('tr-TR').includes(query.toLocaleLowerCase('tr-TR'))
     : !road.name.startsWith('Kesim '))

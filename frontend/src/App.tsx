@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+﻿import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Building2, MapPin, Menu, MessageCircleQuestion, Satellite, ShieldPlus, Snowflake, Route, Waypoints, X } from 'lucide-react'
+import { Building2, MapPin, Menu, MessageCircleQuestion, Satellite, ShieldPlus, Snowflake, Route, Waypoints, ArrowLeft, PanelLeftClose } from 'lucide-react'
 import { DistrictDemo } from './DistrictDemo'
 import { SnowPanel } from './SnowPanel'
 import '@fontsource-variable/inter'
@@ -20,15 +20,53 @@ function page() {
   return ['modul3', 'modul2', 'modul1', 'ilce', 'uydu', 'aylar', 'model', 'sehir'].includes(id.split('/')[0]) ? id : 'sehir'
 }
 
+history.replaceState({ internal: Boolean(history.state?.internal) }, '')
+
 function App() {
   const [path, setScreen] = useState(page)
   const [screen, example] = path.split('/')
   const [hidden, setHidden] = useState(false)
+  const [detail, setDetail] = useState(false)
+  const canBack = detail || screen !== 'sehir' || history.state?.internal
+  function back() {
+    setHidden(false)
+    if (history.state?.detail || history.state?.internal) history.back()
+    else {
+      history.replaceState({internal:false}, '', '#sehir')
+      setScreen('sehir')
+      window.scrollTo(0, 0)
+    }
+  }
   useEffect(() => {
     function navigate() { setHidden(false); setScreen(page()); window.scrollTo(0, 0) }
-    window.addEventListener('hashchange', navigate)
-    return () => window.removeEventListener('hashchange', navigate)
-  }, [])
+    function sync() { setDetail(Boolean(history.state?.detail)) }
+    function change() {
+      if (history.state?.detail) {
+        // The previous panel unmounted. Skip its temporary detail entry.
+        window.addEventListener('popstate', change, {once:true})
+        return history.back()
+      }
+      if (!history.state) history.replaceState({internal:true}, '')
+      sync(); navigate()
+    }
+    sync()
+    window.addEventListener('hashchange', change)
+    window.addEventListener('detailchange', sync)
+    function pop() { if (page() === path) sync() }
+    window.addEventListener('popstate', pop)
+    return () => {
+      window.removeEventListener('hashchange', change)
+      window.removeEventListener('detailchange', sync)
+      window.removeEventListener('popstate', pop)
+    }
+  }, [path])
+  useEffect(() => {
+    function escape(event: KeyboardEvent) {
+      if (canBack && event.key === 'Escape' && !event.defaultPrevented && !event.repeat) back()
+    }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [canBack])
   const archive = screen === 'uydu' || screen === 'aylar' || screen === 'model'
   const tabs = <div className="levels">
     <button aria-pressed={screen === 'uydu'} onClick={() => location.hash = 'uydu'}>Uydu</button>
@@ -37,13 +75,14 @@ function App() {
   </div>
   return <div className={hidden ? 'workspace collapsed' : 'workspace'}>
     <header>
-      <ShieldPlus size={31} color="#65caff" />
+      {canBack ? <button className="go-back" onClick={back} title="Geri (Esc)"><ArrowLeft size={17}/>Geri</button>
+        : <ShieldPlus size={31} color="#65caff" />}
       <strong>Kış Kalkanı</strong><span>{screen === 'modul3' ? 'Modül 3' : screen === 'modul1' ? 'Modül 1' : screen === 'modul2' ? 'Modül 2' : screen === 'ilce' ? 'Senaryo' : archive ? 'Arşiv' : 'Bitlis'}</span>
       <button aria-label={hidden ? 'Paneli aç' : 'Paneli kapat'} onClick={() => setHidden(!hidden)}>
-        {hidden ? <Menu size={19}/> : <X size={18}/>}
+        {hidden ? <Menu size={19}/> : <PanelLeftClose size={18}/>}
       </button>
     </header>
-    <nav aria-label="Haritalar">
+    <nav aria-label="Haritalar" onClick={() => setHidden(false)}>
       <span><MapPin size={16}/>Bitlis</span>
       <button aria-pressed={screen === 'sehir'} onClick={() => location.hash = 'sehir'}><Building2 size={17}/>3D Bitlis</button>
       <button aria-pressed={archive} onClick={() => location.hash = 'uydu'}><Satellite size={17}/>Kar arşivi</button>

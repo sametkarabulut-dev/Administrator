@@ -1,3 +1,4 @@
+import { useBack } from './useBack'
 import { useEffect, useState } from 'react'
 import { Route } from 'lucide-react'
 import { RoadMap } from './RoadMap'
@@ -17,6 +18,7 @@ export default function RoutePanel({example}: {example?: string}) {
   const [filter, setFilter] = useState('')
   const [storm, setStorm] = useState(example === 's1')
   const [selected, setSelected] = useState(example === 'hava' ? 'Y04' : example === 'Y14' ? 'Y14' : '')
+  useBack(Boolean(selected), () => setSelected(''))
   const [network, setNetwork] = useState<Network>()
   const [result, setResult] = useState<{query: string, data: Dashboard}>()
   const [error, setError] = useState(false)

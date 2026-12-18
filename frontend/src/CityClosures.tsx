@@ -1,3 +1,4 @@
+import { useBack } from './useBack'
 import { useEffect, useState } from 'react'
 import { LngLatBounds, type Map } from 'maplibre-gl'
 import { Ban } from 'lucide-react'
@@ -106,6 +107,7 @@ export function useClosures(map: Map | undefined, open: boolean, toggle: (open:b
     fit(map,focused ? [focused] : closed,Boolean(focused))
   }, [map, open, data, selected])
 
+  useBack(open && (selected || "list"), () => selected ? pick('') : toggle(false))
   function pick(id:string) {
     if (id === selected && map) fit(map,focused ? [focused] : closed,Boolean(focused))
     setSelected(id)
