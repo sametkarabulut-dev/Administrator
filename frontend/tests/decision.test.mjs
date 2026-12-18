@@ -47,3 +47,24 @@ test('uses cost and score verbatim, explains the unreachable boundary and stale 
   assert.equal(ok.maliyet,43.5)
   assert.deepEqual(ok.rota,['C'])
 })
+
+test('conversational location, vehicle and time expressions',()=>{
+  assert.deepEqual(ask('Bozdağdayım, gece on birde arazi aracımızla hangi hastaneye ulaşırız?'),
+    {kaynak:'K15',saat:'23:00',arac:'4x4'})
+  assert.deepEqual(ask('catakbasindayim sabah 8 de kendi arabamla hastaneye gidebilir miyim'),
+    {kaynak:'K03',saat:'08:00',arac:'standart'})
+  assert.equal(ask('K06 akşam 5:00 ambulans').saat,'17:00')
+  assert.equal(ask('K06 gece yarısı ambulans').saat,'00:00')
+  assert.equal(ask('K06 öğle vakti ambulans').saat,'12:00')
+  for (const q of ['K06 akşam 5:30 ambulans','K06 sabah 8 de veya akşam 6 da ambulans',
+    'K06 gece yarısı binek mi ambulans mı','K06 akşam ambulans']) assert.throws(()=>ask(q),QuestionError)
+})
+
+test('starting at a hospital does not mark unrelated nearby roads as barriers',()=>{
+  const params = ask('Hizan için öğleden sonra saat üçte otomobil rotası çıkarır mısın?')
+  const result = answer('Hizan',params,{settlements:places,hava_verisi:'güncel',
+    roads:[{id:'Y11',baslangic:'HIZ',bitis:'K01',durum:'riskli'}],
+    route:{hedef:'HIZ',maliyet:0,yollar:[]}})
+  assert.deepEqual(result.engeller,[])
+  assert.deepEqual(result.gerekce,['Çıkış yerinde hastane var.'])
+})
