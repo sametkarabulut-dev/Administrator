@@ -6,6 +6,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from fastapi import FastAPI, Header, HTTPException
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -19,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 network = json.loads((ROOT / "shared/data/real/bitlis.json").read_text(encoding="utf8"))
 road_ids = {road["id"] for road in network["roads"]}
 app = FastAPI(title="Kış Kalkanı | Bitlis")
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=1)
 app.include_router(router)
 app.include_router(risk_router)
 SERVICE_KEY = os.getenv("SERVICE_KEY") or secrets.token_hex(32)
@@ -32,10 +34,10 @@ def health():
 
 
 @app.get("/internal/plan")
-def plan(kaynak: str, arac: Vehicle, saat: str, x_service_key: str = Header("")):
+def plan(kaynak: str, arac: Vehicle, saat: str, x_service_key: str = Header(""), s4: bool = False):
     if not secrets.compare_digest(x_service_key.encode(), SERVICE_KEY.encode()):
         raise HTTPException(401, "Servis anahtarı geçersiz")
-    return dashboard(kaynak, arac, saat)
+    return dashboard(kaynak, arac, saat, s4=s4)
 
 
 class Question(BaseModel):
@@ -87,9 +89,24 @@ def simulate(closed: set[str]):
     return {"unreachable": sorted(missing)}
 
 
+class MapFiles(StaticFiles):
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        if response.status_code in (200, 304):
+            # Vite dosya adına içerik özeti ekler. Giriş sayfası her zaman doğrulanır.
+            if Path(path).parts[:1] == ("assets",):
+                policy = "public, max-age=31536000, immutable"
+            elif path in (".", "") or path.endswith(".html"):
+                policy = "no-cache"
+            else:
+                policy = "public, max-age=300"
+            response.headers["Cache-Control"] = policy
+        return response
+
+
 dist = ROOT / "frontend/dist"
 city = ROOT / "shared/data/real/city"
 if city.is_dir():
-    app.mount("/city", StaticFiles(directory=city))
+    app.mount("/city", MapFiles(directory=city))
 if dist.is_dir():
-    app.mount("/", StaticFiles(directory=dist, html=True))
+    app.mount("/", MapFiles(directory=dist, html=True))

@@ -34,14 +34,16 @@ createServer(async (req,res) => {
     const question=request?.soru
     if (typeof question!=='string'||!question.trim()||question.length>500)
       throw new QuestionError('1–500 karakterlik bir soru yazın.')
-    let params
+    // Eksik veya çelişkili bir soruyu modelin tahminle tamamlamasına izin verme.
+    let params = parseQuestion(question,places)
+    let model = 'Yerel çözümleyici'
     if (!request.yerel && process.env.DEEPSEEK_API_KEY) {
       log('DeepSeek çağrısı')
-      try { params = await interpret(question,places) }
-      catch (error) { log('yerel çözümleyiciye geçildi',{type:error.name,status:error.status}) }
+      try {
+        params = await interpret(question,places,params)
+        model = 'DeepSeek Flash'
+      } catch (error) { log('yerel çözümleyiciye geçildi',{type:error.name,status:error.status}) }
     }
-    const model = params ? 'DeepSeek Flash' : 'Yerel çözümleyici'
-    params ??= parseQuestion(question,places)
     log('çözümlendi',params)
     log('çekirdek çağrısı')
     const response = await fetch(core+'/internal/plan?'+new URLSearchParams(params),{
