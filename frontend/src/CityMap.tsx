@@ -9,7 +9,7 @@ import { loadProvince, total, visibleBuildings } from './cityData'
 import { style, terrain } from './cityStyle'
 import { bounds, mapAsset, readFeatures, spatialIndex, type CityData, type Road, type XY } from './province'
 import { roadUrl, showWinter, useRoadInspection, WinterKey } from './WinterLayer'
-import { centers, HospitalInset, siteByBuilding, SiteLabels, SitePicker, university, type Site } from './CityPlaces'
+import { centers, HospitalInset, lakeCenter, siteByBuilding, SiteLabels, SitePicker, university, type Site } from './CityPlaces'
 import { fitStreet, useStreetEffect } from './StreetEffect'
 import { nearbyStreets } from './streetTrial'
 import { useClosures, type Segment } from './CityClosures'
@@ -33,14 +33,14 @@ const woods: Record<string, XY> = {
   Güroymak: [41.97403, 38.5014528], Mutki: [41.7759875, 38.2976893], Hizan: [42.5220278, 38.237112],
 }
 
-export default function CityMap({agent}: {agent?:(map:Map)=>React.ReactNode} = {}) {
+export default function CityMap({agent, lake = false}: {agent?:(map:Map)=>React.ReactNode, lake?:boolean} = {}) {
   const canvas = useRef<HTMLDivElement>(null)
   const options = useRef<CityOptions>({ buildings: true, trees: true, streets: true, winter: false, snow: 0.85, flat: false })
   const [map, setMap] = useState<Map>()
   const redraw = useRef<() => void>(() => {})
   const [trees, setTrees] = useState(true)
   const [district, setDistrict] = useState('Bitlis Merkez')
-  const [overview, setOverview] = useState(false)
+  const [overview, setOverview] = useState(lake)
   const [selected, setSelected] = useState<Building>()
   const [site, setSite] = useState<Site>()
   const [labels, setLabels] = useState(true)
@@ -100,10 +100,15 @@ export default function CityMap({agent}: {agent?:(map:Map)=>React.ReactNode} = {
     let view: Map
     try {
       view = new Map({
-        container: canvas.current!, style, center: places['Bitlis merkez'], zoom: agent ? 11 : 17.3, ...angle,
+        container: canvas.current!, style,
+        ...(lake ? { center: lakeCenter, zoom: window.innerWidth > 1100 ? 9.35 : 8.8, ...aerial }
+          : { center: places['Bitlis merkez'], zoom: agent ? 11 : 17.3, ...angle }),
         transformRequest: mapAsset, minZoom: 7.5, maxZoom: 20, attributionControl: { compact: true },
         maxBounds: [[40.4, 37.4], [43.95, 39.6]],
       })
+      if (lake && view.getCanvas().clientWidth > 850) {
+        view.easeTo({ center: lakeCenter, offset: [165, 0], duration: 0 })
+      }
     } catch {
       setWarning('Şehir görünümü açılamadı. Tarayıcının WebGL desteğini kontrol edin.')
       return
