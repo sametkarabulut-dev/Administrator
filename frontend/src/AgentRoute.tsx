@@ -1,3 +1,4 @@
+import { useBack } from './useBack'
 import {useEffect, useMemo, useRef, useState} from 'react'
 import {LngLatBounds, type Map} from 'maplibre-gl'
 import {beginFlight,focusClosure,nodes,paths} from './closureCamera'
@@ -34,6 +35,7 @@ export function AgentRoute({map,data,result}: {map:Map,data:Dashboard,result:Ans
   const selectedRoad=visible.find(l=>l.id===focus)
   const loader=selectedRoad && clearingSite(selectedRoad.road,selectedRoad.points)
   const name=(id:string)=>data.settlements.find(p=>p.id===id)!.ad
+  useBack(Boolean(focus), () => view(''))
   function stop() {
     cancelAnimationFrame(animation.current)
     setPosition(undefined)

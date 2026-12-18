@@ -1,3 +1,4 @@
+import { useBack } from './useBack'
 import { useEffect, useRef, useState } from 'react'
 import { forestPattern } from './forest'
 import { Building2, ChevronDown, Route, Waypoints, Satellite, Crosshair, GraduationCap, Layers, MapPin, Minus, Plus, Snowflake, Trees, X } from 'lucide-react'
@@ -62,6 +63,13 @@ export default function CityMap({agent}: {agent?:(map:Map)=>React.ReactNode} = {
     setClosures(true)
     setSelected(undefined)
     setSite(undefined)
+  })
+
+  const [woodsOpen, setWoodsOpen] = useState(false)
+  useBack(!agent && !closures && (trial ? 'trial' : selected ? 'building' : Boolean(site || overview || woodsOpen)), () => {
+    if (trial) return setTrial(undefined)
+    if (selected) return setSelected(undefined)
+    visit('Bitlis merkez')
   })
 
   function tryStreet(line?: Segment) {
@@ -188,6 +196,7 @@ export default function CityMap({agent}: {agent?:(map:Map)=>React.ReactNode} = {
   }, [map, snow])
 
   function revealMap() {
+    setWoodsOpen(false)
     setClosures(false)
     setTrial(undefined)
     if (window.innerWidth <= 850) window.scrollTo(0, 0)
@@ -219,6 +228,7 @@ export default function CityMap({agent}: {agent?:(map:Map)=>React.ReactNode} = {
 
   function visitWoods() {
     revealMap()
+    setWoodsOpen(true)
     setSite(undefined)
     setSelected(undefined)
     setTrees(true)
