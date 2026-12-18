@@ -1,15 +1,16 @@
 ﻿import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Building2, MapPin, Menu, MessageCircleQuestion, Satellite, ShieldPlus, Snowflake, Route, Waypoints, ArrowLeft, PanelLeftClose } from 'lucide-react'
-import { DistrictDemo } from './DistrictDemo'
-import { SnowPanel } from './SnowPanel'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/plus-jakarta-sans'
+import 'maplibre-gl/dist/maplibre-gl.css'
 import './style.css'
 import './snow.css'
+import AgentPanel from './AgentPanel'
+import RoutePanel from './RoutePanel'
 
-const RoutePanel = lazy(() => import('./RoutePanel'))
-const AgentPanel = lazy(() => import('./AgentPanel'))
+const DistrictDemo = lazy(() => import('./DistrictDemo'))
+const SnowPanel = lazy(() => import('./SnowPanel'))
 const CityMap = lazy(() => import('./CityMap'))
 const SatelliteRoads = lazy(() => import('./SatelliteRoads'))
 const SnowModel = lazy(() => import('./SnowModel'))

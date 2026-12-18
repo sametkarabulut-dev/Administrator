@@ -101,7 +101,7 @@ function RoadDetails({ road, places, save, busy, level }: {
   </article>
 }
 
-export function SnowPanel({example}: {example?: string}) {
+export default function SnowPanel({example}: {example?: string}) {
   const [data, setData] = useState<Analysis>()
   const [network, setNetwork] = useState<Network>()
   const [tab, setTab] = useState(example === 'yerlesimler' ? 'Yerleşimler' : example === 'gecmis' ? 'Geçmiş' : 'Yollar')

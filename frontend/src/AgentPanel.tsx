@@ -1,12 +1,11 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { ArrowUpRight, MessageCircleQuestion } from 'lucide-react'
 import places from '../../shared/data/competition/yerlesimler.json'
 import { answer, parseQuestion, type Answer } from './decision'
 import { loadRoute, type Dashboard } from './routing'
-import CityMap from './CityMap'
-import { AgentRoute } from './AgentRoute'
 import './agent.css'
 
+const AgentMap = lazy(() => import('./AgentMap'))
 const examples = [
   "Saat 10:00'da Taşlıyamaç'tan ambulans çıkarsa hangi hastaneye gider, hangi yoldan?",
   "Gölkenarı'ndan saat 07:00'de standart araçla hastaneye gidilebilir mi?",
@@ -31,7 +30,8 @@ async function ask(soru:string,signal:AbortSignal,yerel:boolean):Promise<Respons
 
 export default function AgentPanel() {
   const [text,setText] = useState(examples[0])
-  const [request,setRequest] = useState({question:examples[0],initial:true})
+  const [verify,setVerify] = useState(false)
+  const [request,setRequest] = useState({question:examples[0],initial:true,verify:false})
   const [reply,setReply] = useState<ResponseData>()
   const [error,setError] = useState('')
   const data = reply?.data
@@ -39,7 +39,7 @@ export default function AgentPanel() {
   const source = data?.settlements.find(p=>p.id===result?.kaynak)
   useEffect(()=>{
     const controller = new AbortController()
-    ask(request.question,controller.signal,request.initial).then(value=>{
+    ask(request.question,controller.signal,!request.verify).then(value=>{
       if (controller.signal.aborted) return
       setReply(value)
       if (!request.initial && window.innerWidth<=850)
@@ -54,10 +54,12 @@ export default function AgentPanel() {
     setText(question)
     setReply(undefined)
     setError('')
-    setRequest({question,initial:false})
+    setRequest({question,initial:false,verify})
   }
   return <main className="agent snow">
-    <CityMap agent={map=>data && result && <AgentRoute map={map} data={data} result={result}/>}/>
+    <Suspense fallback={<div className="map" aria-busy="true" aria-label="3D harita yükleniyor"/>}>
+      <AgentMap reply={reply}/>
+    </Suspense>
     <aside>
       <h1><MessageCircleQuestion size={19}/> Karar ajanı</h1>
       <p className="hint">15 Ocak 2027 · Çıkış yerini, saati ve aracı yazın.</p>
@@ -66,17 +68,21 @@ export default function AgentPanel() {
           value={text} onChange={e=>setText(e.target.value)}/>
         <div className="examples" aria-label="Örnek sorular">{['Ambulans','Standart','Gece'].map((label,i)=>
           <button type="button" key={label} onClick={()=>submit(examples[i])}>{label}</button>)}</div>
+        {!demo && <label className="agent-verify">
+          <input type="checkbox" checked={verify} onChange={e=>setVerify(e.target.checked)}/>
+          Soruyu DeepSeek ile de kontrol et
+        </label>}
         <button className="ask" disabled={!text.trim()}>Rotayı sor <ArrowUpRight size={17}/></button>
       </form>
       {error ? <p role="alert">{error}</p> : !result ? <p role="status">Rota hesaplanıyor…</p> :
         <section aria-live="polite">
           <div className="decision">
-            <small>{source?.ad} · {result.saat} · {result.arac}</small>
+            <small>{source?.ad} · {result.saat} · {result.arac}{result.s4 && ' · S4'}</small>
             <b>{result.cevap}</b>
             <small>{demo?'Tarayıcıda hesaplandı · 15 Ocak 2027':(request.initial?'Örnek rota':result.model)+' · Hava '+result.hava_verisi}</small>
           </div>
           {result.arac==='standart' && !result.hedef && <button className="ask" type="button"
-            onClick={()=>submit(result.kaynak+' saat '+result.saat+' 4x4 ile hastaneye ulaşabilir mi?')}>
+            onClick={()=>submit((result.s4?'S4 ':'')+result.kaynak+' saat '+result.saat+' 4x4 ile hastaneye ulaşabilir mi?')}>
             Aynı saatte 4×4 ile dene <ArrowUpRight size={17}/>
           </button>}
           <h2>Rota gerekçesi</h2>

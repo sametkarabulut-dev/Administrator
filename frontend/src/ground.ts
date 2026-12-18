@@ -21,12 +21,12 @@ function paintLand(ctx: CanvasRenderingContext2D, left: number, top: number, wid
       let tile = landTiles.get(key)
       if (!tile) {
         tile = new Image()
-        tile.addEventListener('load', refresh, { once: true })
         tile.src = url
         if (landTiles.size >= 20) landTiles.delete(landTiles.keys().next().value!)
         landTiles.set(key, tile)
       }
       if (tile.naturalWidth) ctx.drawImage(tile, x / n - left, y / n - top, 1/n, 1/n)
+      else if (!tile.complete) tile.addEventListener('load', refresh, { once: true })
     }
   }
 }
@@ -98,6 +98,15 @@ export type Plot = {
   geometry: BufferGeometry
 }
 
+function createTreeMask() {
+  const mask = document.createElement('canvas')
+  mask.width = mask.height = 512
+  return mask.getContext('2d', { willReadFrequently: true })!
+}
+
+// Maske yalnızca eşzamanlı çizimde kullanılır. Kamera hareketlerinde aynı tamponu temizle.
+let treeMask: CanvasRenderingContext2D | undefined
+
 // Konumları kamera merkezine göre metreye çevirerek yüksek yakınlaştırmada hassasiyeti koru.
 export function makeGround(view: View, origin: Mercator, data: CityData, options: CityOptions,
   material: ShaderMaterial, refresh: () => void): Plot {
@@ -109,7 +118,7 @@ export function makeGround(view: View, origin: Mercator, data: CityData, options
   const left = nw.x - margin, top = nw.y - margin
   const width = se.x - left + margin, height = se.y - top + margin
   const box = new LngLatBounds(new Mercator(left, top + height).toLngLat(), new Mercator(left + width, top).toLngLat())
-  const buildings = data.buildings(box)
+  const buildings = options.buildings || options.trees ? data.buildings(box) : []
   const w = width / unit, h = height / unit
   const tex: CanvasTexture = material.uniforms.tile.value
   const canvas: HTMLCanvasElement = tex.image
@@ -128,12 +137,11 @@ export function makeGround(view: View, origin: Mercator, data: CityData, options
     return line
   }
   // Sınıfları yumuşatmadan örnekle. Görsel dokudaki geçiş renkleri sınıf sayılmaz.
-  const mask = document.createElement('canvas')
-  mask.width = mask.height = 512
-  const cell = mask.getContext('2d', { willReadFrequently: true })!
+  const cell = treeMask ??= createTreeMask()
+  cell.reset()
   cell.imageSmoothingEnabled = false
   cell.setTransform(512/width, 0, 0, 512/height, 0, 0)
-  paintLand(cell, left, top, width, height, refresh)
+  if (options.trees) paintLand(cell, left, top, width, height, refresh)
   cell.setTransform(512/w, 0, 0, 512/h, 0, 0)
   const land = data.land(box)
   for (const { geometry, properties } of land) {
@@ -156,7 +164,7 @@ export function makeGround(view: View, origin: Mercator, data: CityData, options
     }
   }
 
-  const roads = data.roads(box)
+  const roads = options.streets || options.trees ? data.roads(box) : []
   cell.fillStyle = '#000'
   const streetPaths = roads.map(r => ({ properties: r.properties, line: roadPath(r.geometry.coordinates.map(xy)) }))
   paintStreets(ctx, cell, streetPaths, options.streets)
@@ -170,9 +178,11 @@ export function makeGround(view: View, origin: Mercator, data: CityData, options
   }
   for (const item of buildings) {
     const footprint = path(item.geometry.coordinates)
-    cell.fill(footprint)
-    cell.lineWidth = 4
-    cell.stroke(footprint)
+    if (options.trees) {
+      cell.fill(footprint)
+      cell.lineWidth = 4
+      cell.stroke(footprint)
+    }
     if (!options.buildings || item.properties.osm === 'way/344737956') continue
     const m = item.properties.meters
     ctx.save()
@@ -189,14 +199,24 @@ export function makeGround(view: View, origin: Mercator, data: CityData, options
   const nx = Math.min(120, Math.max(16,Math.ceil(w/9)))
   const ny = Math.min(120, Math.max(16,Math.ceil(h/9)))
   const vertices: number[] = [], uv: number[] = [], indices: number[] = []
-  for (let j=0; j<=ny; j++) for (let i=0; i<=nx; i++) {
-    const p = new Mercator(left + width*i/nx, top + height*j/ny)
-    const elevation = view.queryTerrainElevation(p.toLngLat()) ?? 0
-    vertices.push((p.x-origin.x)/unit, (p.y-origin.y)/unit, elevation*p.meterInMercatorCoordinateUnits()/unit)
-    uv.push(i/nx,1-j/ny)
-    if (i && j) {
-      const k = j*(nx+1)+i
-      indices.push(k-nx-2, k-nx-1, k, k, k-1, k-nx-2)
+  // Boylam sütun boyunca, enlem ve metre ölçeği satır boyunca sabittir.
+  const columns = Array.from({length:nx+1}, (_, i) => {
+    const p = new Mercator(left + width*i/nx, top)
+    return { x: (p.x-origin.x)/unit, lng: p.toLngLat().lng }
+  })
+  for (let j=0; j<=ny; j++) {
+    const row = new Mercator(left, top + height*j/ny)
+    const point = row.toLngLat()
+    const y = (row.y-origin.y)/unit, scale = row.meterInMercatorCoordinateUnits()
+    for (let i=0; i<=nx; i++) {
+      point.lng = columns[i].lng
+      const elevation = view.queryTerrainElevation(point) ?? 0
+      vertices.push(columns[i].x, y, elevation*scale/unit)
+      uv.push(i/nx,1-j/ny)
+      if (i && j) {
+        const k = j*(nx+1)+i
+        indices.push(k-nx-2, k-nx-1, k, k, k-1, k-nx-2)
+      }
     }
   }
 

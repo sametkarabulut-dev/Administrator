@@ -6,6 +6,7 @@ import meta from '../../shared/data/real/imagery/metadata.json'
 import clear from '../../shared/data/real/imagery/clear.jpg'
 import { addSignal, signalColor, attribution, coordinates, roadName, roadUrl, useRoadInspection, WinterKey, winterScene, type Segment } from './WinterLayer'
 import './satellite.css'
+import './mapRuntime'
 
 type Part = {
   type: 'Feature'

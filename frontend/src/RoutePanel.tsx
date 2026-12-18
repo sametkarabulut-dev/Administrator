@@ -1,20 +1,21 @@
 import { useBack } from './useBack'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Route } from 'lucide-react'
-import { RoadMap } from './RoadMap'
 import { diagram, states } from './snow'
 import { loadRoute, type Dashboard } from './routing'
 import type { Network } from './api'
 import './routing.css'
 
+const RoadMap = lazy(() => import('./RoadMap').then(module => ({ default: module.RoadMap })))
 const hours = Array.from({length: 24}, (_, i) => String(i).padStart(2, '0') + ':00')
 const factors: Record<string, string> = { tip: 'Yol tipi', kar: 'Kar', ruzgar: 'Rüzgâr', rakim: 'Rakım', buzlanma: 'Buzlanma', gece: 'Gece', camur: 'Çamur' }
 
 export default function RoutePanel({example}: {example?: string}) {
-  const [source, setSource] = useState(example === 's4' ? 'K15' : example === 'K09' ? 'K09' : 'K06')
+  const withGovernorRules = example === 's4' || example === 's6'
+  const [source, setSource] = useState(example === 's6' ? 'K08' : example === 's4' ? 'K15' : example === 'K09' ? 'K09' : 'K06')
   const [vehicle, setVehicle] = useState(example === 'K09' ? 'standart' : '4x4')
-  const [hour, setHour] = useState(example === 'gece' ? 3 : example === 'hava' || example === 's4' ? 5 : 7)
-  const [s4, setS4] = useState(example === 's4')
+  const [hour, setHour] = useState(example === 'gece' ? 3 : example === 'hava' || withGovernorRules ? 5 : 7)
+  const [s4, setS4] = useState(withGovernorRules)
   const [filter, setFilter] = useState('')
   const [storm, setStorm] = useState(example === 's1')
   const [selected, setSelected] = useState(example === 'hava' ? 'Y04' : example === 'Y14' ? 'Y14' : '')
@@ -57,20 +58,22 @@ export default function RoutePanel({example}: {example?: string}) {
   const path = route.yollar.map(id=>roads.find(r=>r.id===id)!)
   const distance = path.reduce((sum,r)=>sum+r.uzunluk_km,0)
   return <main className="routing snow">
-    <RoadMap network={network} closed={ids('kapali')} risky={ids('riskli')} missing={[]}
-      selected={selected} affected={[names[source]]} routeIds={ready ? route.yollar : []}
-      onRoad={inspect} onPlace={name=>choose(settlements.find(p=>p.ad===name)!.id)}>
-      <section className="player">
-        <div><strong>15 Ocak 2027</strong>
-          <input type="range" min="0" max="23" aria-label="Saat" value={hour} onChange={e=>setHour(+e.target.value)}/>
-          <select aria-label="Senaryo saati" value={hour} onChange={e=>setHour(+e.target.value)}>
-            {hours.map((h,i)=><option key={h} value={i}>{h}</option>)}
-          </select>
-        </div>
-        <small>{!ready ? error ? 'Güncelleme başarısız' : 'Hesaplanıyor…' :
-          ids('acik').length+' açık · '+ids('riskli').length+' riskli · '+ids('kapali').length+' kapalı'}</small>
-      </section>
-    </RoadMap>
+    <Suspense fallback={<div className="map" aria-busy="true" aria-label="Yollar yükleniyor"/>}>
+      <RoadMap network={network} closed={ids('kapali')} risky={ids('riskli')} missing={[]}
+        selected={selected} affected={[names[source]]} routeIds={ready ? route.yollar : []}
+        onRoad={inspect} onPlace={name=>choose(settlements.find(p=>p.ad===name)!.id)}>
+        <section className="player">
+          <div><strong>15 Ocak 2027</strong>
+            <input type="range" min="0" max="23" aria-label="Saat" value={hour} onChange={e=>setHour(+e.target.value)}/>
+            <select aria-label="Senaryo saati" value={hour} onChange={e=>setHour(+e.target.value)}>
+              {hours.map((h,i)=><option key={h} value={i}>{h}</option>)}
+            </select>
+          </div>
+          <small>{!ready ? error ? 'Güncelleme başarısız' : 'Hesaplanıyor…' :
+            ids('acik').length+' açık · '+ids('riskli').length+' riskli · '+ids('kapali').length+' kapalı'}</small>
+        </section>
+      </RoadMap>
+    </Suspense>
     <aside>
       <div className="heading"><h1><Route size={18}/> Hastane rotası</h1><select className="hour-select" aria-label="Rota saati" value={hour} onChange={e=>setHour(+e.target.value)}>
         {hours.map((h,i)=><option key={h} value={i}>{h}</option>)}

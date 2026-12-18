@@ -79,12 +79,14 @@ export function ClosureLines({map, lines, selected, pick, route, hideLabels}: {
   </div>
 }
 
-export function useClosures(map: Map | undefined, open: boolean, toggle: (open:boolean) => void) {
+export function useClosures(map: Map | undefined, open: boolean, toggle: (open:boolean) => void, enabled = true) {
   const [hour, setHour] = useState('07:00')
   const [data, setData] = useState<Dashboard>()
   const [error, setError] = useState(false)
   const [selected, setSelected] = useState('')
   useEffect(() => {
+    // Ajan görünümü kendi sorgusunu çalıştırıyor, bu panel orada gösterilmiyor.
+    if (!enabled) return
     const request = new AbortController()
     setError(false)
     setData(undefined)
@@ -93,7 +95,7 @@ export function useClosures(map: Map | undefined, open: boolean, toggle: (open:b
       if (!request.signal.aborted) setData(result)
     }).catch(() => { if (!request.signal.aborted) setError(true) })
     return () => request.abort()
-  }, [hour])
+  }, [hour, enabled])
   const closed = data ? segments(data) : []
   const active = closed.find(r => r.id === selected)
   const path = active && paths[active.road.baslangic+'-'+active.road.bitis]

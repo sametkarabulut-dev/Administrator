@@ -14,6 +14,7 @@ import { fitStreet, useStreetEffect } from './StreetEffect'
 import { nearbyStreets } from './streetTrial'
 import { useClosures, type Segment } from './CityClosures'
 import { Snowfall } from './Snowfall'
+import './mapRuntime'
 import './city.css'
 
 const places: Record<string, [number, number]> = {
@@ -63,7 +64,7 @@ export default function CityMap({agent}: {agent?:(map:Map)=>React.ReactNode} = {
     setClosures(true)
     setSelected(undefined)
     setSite(undefined)
-  })
+  }, !agent)
 
   const [woodsOpen, setWoodsOpen] = useState(false)
   useBack(!agent && !closures && (trial ? 'trial' : selected ? 'building' : Boolean(site || overview || woodsOpen)), () => {
@@ -99,7 +100,7 @@ export default function CityMap({agent}: {agent?:(map:Map)=>React.ReactNode} = {
     let view: Map
     try {
       view = new Map({
-        container: canvas.current!, style, center: places['Bitlis merkez'], zoom: 17.3, ...angle,
+        container: canvas.current!, style, center: places['Bitlis merkez'], zoom: agent ? 11 : 17.3, ...angle,
         transformRequest: mapAsset, minZoom: 7.5, maxZoom: 20, attributionControl: { compact: true },
         maxBounds: [[40.4, 37.4], [43.95, 39.6]],
       })
@@ -136,13 +137,17 @@ export default function CityMap({agent}: {agent?:(map:Map)=>React.ReactNode} = {
         view.addLayer(model.layer)
         const findBuilding = visibleBuildings(view, data, request.signal, model.refresh,
           () => setWarning('Bu bölgedeki bina izleri yüklenemedi.'))
+        let loadingSignals = false
         redraw.current = () => {
           model.refresh()
-          if (options.current.winter && !data.signals) {
+          if (options.current.winter && !data.signals && !loadingSignals) {
+            loadingSignals = true
             readFeatures<Road>(roadUrl, request.signal).then(items => {
+              if (request.signal.aborted) return
               data.signals = spatialIndex(items)
-              model.refresh()
+              if (options.current.winter && options.current.streets) model.refresh()
             }).catch(() => { if (!request.signal.aborted) setWarning('Kar verisi yüklenemedi.') })
+              .finally(() => { loadingSignals = false })
           }
         }
         view.on('click', event => {
