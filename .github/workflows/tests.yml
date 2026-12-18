@@ -20,3 +20,16 @@ jobs:
       - run: node --test frontend/tests/*.test.mjs
       - run: npm ci --prefix frontend
       - run: npm run build --prefix frontend
+      - name: Statik demoyu üret ve çekirdekle karşılaştır
+        run: |
+          uv run --project backend --locked python -m tools.build_demo
+          uv run --project backend --locked python -m tools.check_demo
+      - name: İki servisi temiz depoyla başlat
+        run: docker compose up -d --build --wait --wait-timeout 90
+      - name: Servis kimliğini, rotaları ve doğal dil yanıtlarını doğrula
+        run: |
+          python tools/check_agent.py --all
+          python tools/check_questions.py
+      - name: Test servislerini durdur
+        if: always()
+        run: docker compose down

@@ -15,3 +15,5 @@ shared/data/competition/*
 !shared/data/competition/S1_kapatma_listesi.json
 !shared/data/competition/hava.json
 !shared/data/competition/ornek_testler.json
+
+/frontend/dist-jury/

@@ -10,6 +10,7 @@ export type Dashboard = {
 }
 
 export async function loadRoute(query: string, signal: AbortSignal): Promise<Dashboard> {
+  if (import.meta.env.MODE === 'jury') return (await import('./offline')).loadRoute(query, signal)
   const response = await fetch('/api/modul2?' + query, { signal })
   if (!response.ok) throw Error('Rota hesaplanamadı.')
   return response.json()
