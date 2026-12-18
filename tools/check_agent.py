@@ -18,9 +18,9 @@ def request(url, question=None, *, local=True):
         return json.load(response)
 
 
-def check(case, question=None, *, local=True):
+def check(case, question=None, *, local=True, s4=False):
     place, hour, vehicle = case
-    query = urlencode({"kaynak": place["id"], "saat": hour, "arac": vehicle})
+    query = urlencode({"kaynak": place["id"], "saat": hour, "arac": vehicle, "s4": s4})
     route = request(CORE + "/api/rota?" + query)
     name = "ambulans" if vehicle == "4x4" else "standart araç"
     question = question or f'{place["ad"]} için saat {hour}:00, {name} ile hangi hastaneye gidilir?'
@@ -56,3 +56,9 @@ if __name__ == "__main__":
     with ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(check, cases))
     print(f"{len(cases)} sorguda ajan ve çekirdek aynı sonucu verdi.")
+    village = next(p for p in places if p["id"] == "K08")
+    for h in (5, 6, 7):
+        question = f"S4 geçerli. Sarıçiçek'ten saat {h:02}:00'de ambulans hangi hastaneye gider?"
+        _, reply = check((village, h, "4x4"), question, s4=True)
+        assert reply["s4"] == "true" and all("undefined" not in s for s in reply["gerekce"])
+    print("S6 için üç saat S4 etkinleştirilerek doğrulandı.")

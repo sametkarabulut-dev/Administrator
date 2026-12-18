@@ -6,8 +6,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from .schema_v2 import migrate
-from .store import insert_records
+from .store import insert_records, seed
 
 
 def validate(places, roads):
@@ -99,7 +98,7 @@ def trial(place_file, road_file):
         with closing(sqlite3.connect(":memory:")) as db, db:
             db.execute("PRAGMA foreign_keys = ON")
             insert_records(db, places, roads)
-            migrate(db)
+            seed(db)
         return []
     except (OSError, ValueError, sqlite3.Error, OverflowError) as error:
         return [("Dosya", str(error))]

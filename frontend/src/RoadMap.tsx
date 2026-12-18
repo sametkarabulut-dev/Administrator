@@ -1,11 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { Crosshair, Minus, Plus } from 'lucide-react'
-import { Map, Marker, setWorkerUrl } from 'maplibre-gl'
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import 'maplibre-gl/dist/maplibre-gl.css'
+import { Map, Marker } from 'maplibre-gl'
+import './mapRuntime'
 import type { Network } from './api'
-
-setWorkerUrl(workerUrl)
 
 type Props = {
   network: Network, closed: string[], missing: string[], affected?: string[], routeIds?: string[], risky?: string[]
@@ -33,6 +30,9 @@ export function RoadMap({ network, closed, missing, affected, routeIds, risky, s
   // Saat veya seçim değiştiğinde kamerayı sıfırlamadan güncel tıklama işlemini kullan.
   const interactive = Boolean(onRoad)
   const pickRoad = useEffectEvent((id: string) => onRoad?.(id))
+  const pickPlace = useEffectEvent((name: string) => onPlace?.(name))
+  const clickable = Boolean(onPlace)
+  const pins = useRef<{name:string, element:HTMLElement}[]>([])
 
   function toggleTerrain() {
     if (!map) return
@@ -76,28 +76,33 @@ export function RoadMap({ network, closed, missing, affected, routeIds, risky, s
     frame(view, network)
     view.on('resize', () => frame(view, network))
     view.on('style.load', () => {
-      for (const road of network.roads) {
-        view.addSource(road.id, {
+      if (network.roads.length) {
+        // Tüm yollar tek kaynakta. Saat değişince yalnız renk ve filtreler değişir.
+        view.addSource('roads', {
           type: 'geojson',
-          data: { type: 'Feature', properties: {}, geometry: road.geometry },
+          data: { type: 'FeatureCollection', features: network.roads.map(({id,geometry}) =>
+            ({ type:'Feature', properties:{id}, geometry })) },
           attribution: network.villages ? undefined : '© OpenStreetMap contributors · OSRM',
         })
         if (network.villages) {
-          view.addLayer({ id: 'route-' + road.id, type: 'line', source: road.id,
-            paint: { 'line-color': '#41caff', 'line-width': 12, 'line-opacity': 0 } })
+          view.addLayer({ id: 'route', type: 'line', source: 'roads', filter: ['==',['get','id'],''],
+            paint: { 'line-color': '#41caff', 'line-width': 12, 'line-opacity': .95 } })
         }
+        view.addLayer({ id: 'passable', type: 'line', source: 'roads',
+          paint: { 'line-width': 4, 'line-color': '#40ed9e' } })
+        view.addLayer({ id: 'closed', type: 'line', source: 'roads', filter: ['==',['get','id'],''],
+          paint: { 'line-width': 4, 'line-color': '#ff554d', 'line-dasharray': [2,1] } })
         if (interactive) {
-          const hit = 'click-' + road.id
-          view.addLayer({ id: hit, type: 'line', source: road.id,
+          const hit = 'click-road'
+          view.addLayer({ id: hit, type: 'line', source: 'roads',
             paint: { 'line-width': 14, 'line-opacity': 0 } })
-          view.on('click', hit, () => pickRoad(road.id))
+          view.on('click', hit, event => {
+            const id = event.features?.[0]?.properties.id
+            if (typeof id === 'string') pickRoad(id)
+          })
           view.on('mouseenter', hit, () => { view.getCanvas().style.cursor = 'pointer' })
           view.on('mouseleave', hit, () => { view.getCanvas().style.cursor = '' })
         }
-        view.addLayer({
-          id: road.id, type: 'line', source: road.id,
-          paint: { 'line-width': 4, 'line-color': '#4fefd1' },
-        })
       }
       setMap(view)
     })
@@ -105,39 +110,50 @@ export function RoadMap({ network, closed, missing, affected, routeIds, risky, s
   }, [network, interactive])
 
   useEffect(() => {
+    if (!map || !network.roads.length) return
+    if (network.villages) map.setFilter('route', ['in',['get','id'],['literal',routeIds ?? []]])
+    map.setFilter('closed', ['in',['get','id'],['literal',closed]])
+    map.setFilter('passable', ['!', ['in',['get','id'],['literal',closed]]])
+    map.setPaintProperty('passable','line-color',
+      ['case', ['in',['get','id'],['literal',risky ?? []]], '#ffac36', '#40ed9e'])
+    for (const layer of ['passable','closed'])
+      map.setPaintProperty(layer,'line-width',['case',['==',['get','id'],selected ?? ''],8,4])
+  }, [map,network,closed,routeIds,risky,selected])
+
+  useEffect(() => {
     if (!map) return
-    for (const { id } of network.roads) {
-      const blocked = closed.includes(id)
-      if (network.villages) map.setPaintProperty('route-' + id, 'line-opacity', routeIds?.includes(id) ? .95 : 0)
-      map.setPaintProperty(id, 'line-width', id === selected ? 8 : 4)
-      map.setPaintProperty(id, 'line-color', blocked ? '#ff554d' : risky?.includes(id) ? '#ffac36' : '#40ed9e')
-      map.setPaintProperty(id, 'line-dasharray', blocked ? [2, 1] : [1, 0])
-    }
     const markers = Object.entries(network.points).map(([name, coords]) => {
-      const village = network.villages?.includes(name)
-      const element = document.createElement(onPlace ? 'button' : 'div')
-      element.className = village ? 'village' : 'place'
-      if (missing.includes(name)) element.classList.add('cut')
-      else if (labels ? name === selected : name === 'Bitlis') element.classList.add('center')
+      const village = Boolean(network.villages?.includes(name))
+      const element = document.createElement(clickable ? 'button' : 'div')
+      element.classList.add(village ? 'village' : 'place')
       element.textContent = village ? '' : name
-      if (labels) {
-        const value = document.createElement('b')
-        value.textContent = labels[name]
-        element.append(value)
-      }
       if (network.villages && !village) {
         element.className = 'hospital'
         element.textContent = '+'
         element.dataset.name = name
       }
-      if (affected?.includes(name)) element.classList.add('affected')
       element.title = name
-      element.setAttribute('aria-label', labels ? name + ' ' + labels[name] : name)
-      if (onPlace) element.onclick = () => onPlace(name)
-      return new Marker({ element, anchor: network.villages ? 'center' : 'bottom' }).setLngLat(coords).addTo(map)
+      if (clickable) element.onclick = () => pickPlace(name)
+      const marker = new Marker({ element, anchor: network.villages ? 'center' : 'bottom' }).setLngLat(coords).addTo(map)
+      return {name,element,marker}
     })
-    return () => { markers.forEach(marker => marker.remove()) }
-  }, [map, network, closed, missing, affected, routeIds, risky, selected, onPlace, labels])
+    pins.current = markers
+    return () => { pins.current = []; markers.forEach(({marker}) => marker.remove()) }
+  }, [map,network,clickable])
+
+  useEffect(() => {
+    for (const {name,element} of pins.current) {
+      const cut = missing.includes(name)
+      element.classList.toggle('cut', cut)
+      element.classList.toggle('center', !cut && name === (labels ? selected : 'Bitlis'))
+      element.classList.toggle('affected', Boolean(affected?.includes(name)))
+      element.setAttribute('aria-label', labels ? name + ' ' + labels[name] : name)
+      if (labels) {
+        const value = element.querySelector('b') ?? element.appendChild(document.createElement('b'))
+        value.textContent = labels[name]
+      }
+    }
+  }, [map,network,clickable,missing,affected,selected,labels])
 
   return <section className="map" aria-label="Bitlis güzergâh haritası">
     <div ref={container} className="canvas" />

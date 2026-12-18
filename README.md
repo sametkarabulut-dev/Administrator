@@ -74,7 +74,8 @@ Invoke-RestMethod http://127.0.0.1:8011/sor -Method Post -ContentType applicatio
 ```
 
 - Proje kökündeki `.env.example` şablonunu yeni kurulumda `.env` adıyla kopyalayın. `DEEPSEEK_API_KEY` alanına isteğe bağlı [DeepSeek](agent/deepseek.mjs) anahtarını, `SERVICE_KEY` alanına ayrı bir rastgele servis anahtarını yazın. Eski kurulumlarda `~/.kis-kalkani/deepseek.env` içindeki anahtarı buraya taşıyın. `.env` dosyasını paylaşmayın. Anahtarlar değişince `baslat.cmd` veya `docker compose up --build` ile yeniden başlatın.
-- Anahtar yapılandırıldığında gönderilen soru ve yarışma yer adları DeepSeek’e iletilir. Açılış örneği ve `yerel: true` istekleri çevrimdışı çözümlenir. Modelden yalnız yer kodu, tam saat ve araç alınır. Anahtar yoksa veya çağrı başarısızsa [yerel çözümleyici](frontend/src/decision.ts) kullanılır. Yanıtın `model` alanı kullanılan yöntemi gösterir.
+- Arayüz varsayılan olarak [yerel çözümleyiciyi](frontend/src/decision.ts) kullanır. Sunucuda **Soruyu DeepSeek ile de kontrol et** seçilirse ve anahtar tanımlıysa soru ile yarışma yer adları modele gider. Doğrudan API çağrısında çevrimdışı kalmak için `yerel: true` gönderin.
+- Eksik veya çelişkili sorularda ajan açıklama ister. Model yalnız yer kodu, tam saat ve aracı doğrular. Model yanıtı uyuşmazsa veya çağrı başarısızsa yerel çözüm geçerlidir. Yanıtın `model` alanı kullanılan yöntemi gösterir. Rota, maliyet ve puanlar çekirdekten gelir.
 - **Rotayı izle** 3D Bitlis üzerinde güzergâhı takip eder. **Hastaneye yaklaş** varışın çevresini gösterir. Mavi açık, turuncu riskli, kırmızı kapalıdır. Yarışmanın kurgusal bağlantıları için [görselleştirme betiği](tools/city_routes.mjs) tek yönleri koruyarak OSM ağında temsili yol bulur. Yakın yol noktasına geçişler ve eşleşmeyen Y16 noktalıdır. Harita gerçek navigasyon için kullanılamaz. Maliyet ve durumlar yarışma verisinden gelir.
 - Tarayıcı `POST /api/ajan` ile sorar. [Ajan](agent/server.mjs) çekirdeğin `GET /internal/plan` aracını `X-Service-Key` ile çağırır. `SERVICE_KEY` boşsa başlatıcı rastgele anahtar üretir. Docker'da bu durumda ajan geçici anahtarı salt okunur ortak birimden okur. Anahtarsız veya yanlış anahtarlı araç çağrısı 401 döner. İstek kimliğiyle her adım loglanır.
 - [Motor](backend/risk.py) yol durumlarını ve en düşük maliyeti hesaplar. Ajan sayıları değiştirmeden kullanır. Ulaşım yoksa çıkıştan erişilen bölgenin sınırındaki geçilemeyen yolları açıklar. Mevcut 23 düğümlü graf için bu açıklama en kötü O(V × E) sürer.
@@ -129,7 +130,17 @@ Verilen v2 dosyalarında 12 yeni sorun ve özgün veride de bulunan bir tutarsı
 
 [Bozdağ 05.00 örneğini açın](http://127.0.0.1:8010/#modul2/s4) ve saati 06.00 yaparak gece puanının kalkmasını izleyin.
 S4 seçildiğinde [risk.py](backend/risk.py), [night.py](backend/night.py) içindeki `night_points` fonksiyonunu çağırır. Gece puanı 1800 m ve üzerindeki yollarda 22.00 dahil, 06.00 hariç +1 olur. Toprak yolda sıcaklık 0 °C üstündeyse bir puan daha eklenir.
-`/api/risk`, `/api/rota` ve `/api/modul2` için `&s4=true` kullanın. Varsayılan sorgular ve ajan Modül 2 kurallarını korur.
+`/api/risk`, `/api/rota` ve `/api/modul2` için `&s4=true` kullanın. Ajan sorusunda **S4** veya **Valilik kararı** yazıldığında aynı kurallar devreye girer. Varsayılan sorgular Modül 2 kurallarını korur.
+
+## S6 · Son çağrı
+
+[Sarıçiçek örneğini açın](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/#modul2/s6). Saat seçicisinde 05.00, 06.00 ve 07.00'yi deneyin. Ajan için örnek soru “S4 geçerli. Sarıçiçek’ten saat 07.00’de ambulans hangi hastaneye gider?”
+
+| Saat | İlk verilerle sonuç | Gerekçe |
+| --- | --- | --- |
+| 05.00 | ULAŞILAMAZ | Gece puanıyla Y19 (6) ve Y20 (5) kapanır. |
+| 06.00 | Mutki · Y20 · 33 | Gece puanı kalkar. Y19 (5) kapalı kalır. Riskli Y20 (4) için 22 × 1,5 = 33. |
+| 07.00 | Mutki · Y19 → Y18 → Y17 · 29 | −9 °C’de buzlanma puanı kalkar. Riskli Y19 ve açık Y18, Y17 üzerinden 8 × 1,5 + 10 + 7 = 29. Y20 hâlâ 33 birimdir. |
 
 ## S1 · Fırtına uyarısı 2027/03
 
@@ -157,7 +168,9 @@ uv run --project backend --locked python -m backend.run
 
 ## SQLite şeması
 
-18 Aralık 2026 güncellemesiyle şema v2'ye geçti. İlk sürümde `settlements`, `roads` ve `history` tabloları vardı. [Geçiş kodu](backend/schema_v2.py) mevcut verileri tek işlemde taşır. `settlements` ve `roads` artık uyumluluk için SQL görünümleridir. Sunucuyu yeniden başlatınca yeni Python kodu devreye girer.
+İlk veri isteğinde [v2](backend/schema_v2.py) ve [v3](backend/schema_v3.py) geçişleri gerektiğinde sırayla, tek işlemde çalışır. İlk sürümün `settlements` ve `roads` tabloları artık uyumluluk için SQL görünümleridir.
+
+v3, elle kaydedilen kapanışlarla S1 aktarımını ayırır. Eski kayıtlarda kaynak bilgisi yoktur. Geçiş sırasında yalnızca listedeki yollarda AKOM adı ve duyuru metniyle birebir eşleşen açık veya riskli durumdan kapalıya geçişler S1 sayılır. Yeni manuel işlemlerde aynı metni yazmak bu ayrımı değiştirmez. `history_by_road` indeksi, rota hesabında her yolun son kaydını bulmak için kullanılır.
 
 | Tablo | İçerik |
 | --- | --- |
@@ -166,7 +179,7 @@ uv run --project backend --locked python -m backend.run
 | `koyler` | 16 köyün yerleşim kimliği, bağlı olduğu merkez ve nüfus |
 | `hastaneler` | Hastane bulunan 7 merkezin kimliği. Kaynakta ayrı hastane adı veya koordinatı yoktur. |
 | `yollar` | 30 çift yönlü bağlantı, uzunluk, tip, en yüksek rakım, hava bölgesi ve manuel durum |
-| `history` | Yol, eski ve yeni durum, işlemi yapan, gerekçe ve UTC zamanı |
+| `history` | Yol, eski ve yeni durum, işlemi yapan, gerekçe, UTC zamanı ve kayıt kaynağı (`manual` / `s1`) |
 
 [roads.py](backend/roads.py) manuel değişikliği [imla.py](backend/imla.py) ile doğrular. Yalnızca `acik`, `riskli` ve `kapali` kabul edilir. [risk.py](backend/risk.py) saatlik puanı hesaplar. [road.py](backend/road.py) bu puanı ve manuel durumu birlikte değerlendirir. Hesaplanan sonuç manuel kaydı değiştirmez.
 
@@ -252,7 +265,7 @@ python tools/check_questions.py
 | [SQLite testleri](backend/tests/test_roads.py) | İlk aktarım, tekrar açma, eşzamanlı işlemler ve hatalı toplu güncellemenin geri alınması. Okuyucu son tamamlanan işlemi görür. Rota hesabına her yol için yalnız son değişiklik taşınır. |
 | [Servis testleri](backend/tests/test_agent.py) | Yanlış anahtar, hava kesintisi, diskten geri yükleme, kaynağın düzelmesi ve bozuk hata yanıtı. Geçerli hava hiç yoksa 503 döner. |
 | [Statik demo kontrolü](tools/check_demo.py) | 4.416 rotanın hedefi, maliyeti, sıralı yol listesi ve erişim durumu tarayıcı hesabıyla karşılaştırılır. Bir yolu elle kapatma ve aynı kaydı tekrarlama ayrıca sınanır. |
-| [Servisler arası kontrol](tools/check_agent.py) ve [50 soru](tools/ajan-50.md) | Çalışan iki serviste 1.104 standart sorgu ve 50 doğal dil sorusu. Bu testler varsayılan olarak harici model kullanmaz. |
+| [Servisler arası kontrol](tools/check_agent.py) ve [50 soru](tools/ajan-50.md) | Çalışan iki serviste 1.104 standart sorgu, S6’nın üç saati ve 50 doğal dil sorusu. Bu testler varsayılan olarak harici model kullanmaz. |
 
 [Statik derleme](tools/build_demo.py) geçici, boş bir SQLite deposu kullanır. `frontend/dist-jury/` klasörünü site kökünden sunun. [Tarayıcı kodu](frontend/src/offline.ts) önceden hesaplanan puanları yol kimliğiyle eşler ve değişen manuel duruma göre rotayı yeniden hesaplar. Normal API derlemesi `frontend/dist/` altında kalır.
 

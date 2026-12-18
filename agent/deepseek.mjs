@@ -1,7 +1,7 @@
 import { parseQuestion } from '../frontend/src/decision.ts'
 
 // Model yalnızca araç girdisi önerir. Yol ve maliyet alanları kabul edilmez.
-export async function interpret(question,places) {
+export async function interpret(question,places,known=parseQuestion(question,places)) {
   const catalog = places.map(p=>p.id+'='+p.ad).join(', ')
   const response = await fetch('https://api.deepseek.com/chat/completions',{
     method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),
@@ -18,11 +18,7 @@ export async function interpret(question,places) {
   if (!response.ok) throw Object.assign(Error('DeepSeek'),{status:response.status})
   const fields=JSON.parse((await response.json()).choices[0].message.content)
   const {kaynak,saat,arac}=fields
-  if (!places.some(p=>p.id===kaynak) || !/^([01]\d|2[0-3]):00$/.test(saat) ||
-    !['standart','4x4'].includes(arac)) throw Error('Geçersiz araç parametresi')
-  let known
-  try { known=parseQuestion(question,places) } catch { /* Yazıyla ifade edilmiş sorular. */ }
-  if (known && (known.kaynak!==kaynak || known.saat!==saat || known.arac!==arac))
+  if (known.kaynak!==kaynak || known.saat!==saat || known.arac!==arac)
     throw Error('Soru ile uyuşmayan yanıt')
-  return {kaynak,saat,arac}
+  return known
 }

@@ -44,8 +44,8 @@ def build():
                     "--", "--mode", "jury", "--outDir", OUTPUT.name], cwd=ROOT / "frontend", check=True)
     city = ROOT / "shared/data/real/city"
     shutil.copytree(city / "terrain", OUTPUT / "city/terrain", dirs_exist_ok=True)
-    for name in ("buildings.geojson", "CDLA-Permissive-2.0.txt"):
-        shutil.copyfile(city / name, OUTPUT / "city" / name)
+    license_name = "CDLA-Permissive-2.0.txt"
+    shutil.copyfile(city / license_name, OUTPUT / "city" / license_name)
     with TemporaryDirectory() as folder:
         os.environ["DATA_DIR"] = folder
         os.environ.pop("WEATHER_FILE", None)

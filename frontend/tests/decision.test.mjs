@@ -6,6 +6,14 @@ import locations from '../../shared/data/competition/yerlesimler.json' with {typ
 const places = [...locations.merkezler,...locations.koyler]
 const ask = text=>parseQuestion(text,places)
 
+test('S4 yalnız açıkça istendiğinde uygulanır',()=>{
+  const q = 'Sarıçiçek köyünden saat 05:00’te ambulans çıkarsa hangi hastaneye gider?'
+  assert.equal(ask(q).s4,undefined)
+  assert.equal(ask('S4 geçerli. '+q).s4,'true')
+  assert.equal(ask('Valilik kararına göre '+q).s4,'true')
+  assert.throws(()=>ask('S4 hariç '+q),QuestionError)
+})
+
 test('Turkish suffixes and all 23 places, 24 hours and both vehicle classes',()=>{
   for (const place of places) for(let h=0;h<24;h++) for(const arac of ['4x4','standart']) {
     const saat = String(h).padStart(2,'0')+':00'
@@ -67,4 +75,42 @@ test('starting at a hospital does not mark unrelated nearby roads as barriers',(
     route:{hedef:'HIZ',maliyet:0,yollar:[]}})
   assert.deepEqual(result.engeller,[])
   assert.deepEqual(result.gerekce,['Çıkış yerinde hastane var.'])
+})
+
+test('model cannot fill missing, conflicting or malformed inputs', async t=>{
+  const { interpret } = await import('../../agent/deepseek.mjs')
+  const fields = {kaynak:'K06',saat:'10:00',arac:'4x4'}
+  const remote = t.mock.method(globalThis,'fetch', async()=>Response.json({
+    choices:[{message:{content:JSON.stringify(fields)}}],
+  }))
+  for (const q of ['K06 ambulans','K06 saat 10','Saat 10 ambulans','K06 saat 10:30 ambulans',
+    'K06 K09 saat 10 ambulans','K06 saat 10 standart mı ambulans mı']) {
+    await assert.rejects(interpret(q,places), QuestionError)
+  }
+  assert.equal(remote.mock.callCount(),0)
+  assert.deepEqual(await interpret('K06 saat 10 ambulans',places),fields)
+  assert.equal(remote.mock.callCount(),1)
+})
+
+test('time parser distinguishes costs, fractions and conflicting times',()=>{
+  assert.equal(ask('K12 saat 00.00 ambulansın maliyeti 22.5 birim mi?').saat,'00:00')
+  assert.equal(ask('K09 akşam 7 de özel aracımla hangi hastaneye giderim?').saat,'19:00')
+  for (const q of ['K06 saat 10:00:30 ambulans', 'K06 akşam yedi veya sekizde ambulans',
+    'K06 saat 8 ya da 9 ambulans', 'K06 saat 5 ile 7 arasında ambulans']) {
+    assert.throws(()=>ask(q),QuestionError)
+  }
+})
+
+test('a partial or inconsistent plan cannot become a hospital instruction',()=>{
+  const params = ask('K06 saat 10 standart araç')
+  const data = {settlements:places,hava_verisi:'güncel',
+    roads:[{id:'A',baslangic:'K06',bitis:'M',durum:'acik',skor:1,puanlar:{kar:1}}],
+    route:{hedef:'M',maliyet:17,yollar:['A']}}
+  assert.equal(answer('örnek',params,data).maliyet,17)
+  for (const patch of [{hedef:'K06'}, {hedef:'X'}, {maliyet:null}, {yollar:['Y99']}, {yollar:[]}]) {
+    assert.throws(()=>answer('örnek',params,{...data,route:{...data.route,...patch}}),/tutarsız/)
+  }
+  for (const durum of ['riskli','kapali']) {
+    assert.throws(()=>answer('örnek',params,{...data,roads:[{...data.roads[0],durum}]}),/tutarsız/)
+  }
 })

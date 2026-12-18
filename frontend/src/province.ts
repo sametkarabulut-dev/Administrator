@@ -1,5 +1,6 @@
 import type { LngLatBounds } from 'maplibre-gl'
 import type { Building } from './cityLayer'
+import centerBuildings from '../../shared/data/real/city/buildings.geojson?url'
 
 export type XY = [number, number]
 export type Road = {
@@ -47,7 +48,7 @@ export function buildingFiles(box: LngLatBounds) {
     }
   }
   if (box.getEast() >= 42.005 && box.getWest() < 42.235 && box.getSouth() < 38.545 && box.getNorth() > 38.305) {
-    keys.push('/city/buildings.geojson')
+    keys.push(centerBuildings)
   }
   return keys
 }
