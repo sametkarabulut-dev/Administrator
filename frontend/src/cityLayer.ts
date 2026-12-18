@@ -60,7 +60,7 @@ export function cityLayer(view: CityMap, data: CityData, options: CityOptions) {
     mesh.geometry.dispose()
     mesh.visible = options.buildings
     mesh.geometry = makeBuildings(options.buildings ? plot.buildings : [], view, origin)
-    trees.update(view, origin, plot.trees)
+    trees.update(plot.trees)
     frame = { box: plot.box, zoom: view.getZoom(), time: performance.now() }
     dirty = false
   }
