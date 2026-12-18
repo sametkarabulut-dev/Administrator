@@ -8,7 +8,7 @@ type Kind = 'loader' | 'ambulance'
 const steel = 0x243143, glass = 0x195276, yellow = 0xffb200, red = 0xe31229
 
 // Yerel +X aracın önü, +Z yukarı. Tekerlekler Y ekseni etrafında döner.
-function model(kind:Kind) {
+export function model(kind:Kind) {
   const body = new Group()
   const cube = new BoxGeometry()
   const cylinder = new CylinderGeometry(.5,.5,1,20)

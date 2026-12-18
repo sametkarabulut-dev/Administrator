@@ -154,8 +154,11 @@ export default function SnowPanel({example}: {example?: string}) {
   useEffect(() => {
     if (!playing || busy || !data) return
     if (data.level === 3) {
-      setPlaying(false)
-      return
+      const finish = window.setTimeout(()=>{
+        setPlaying(false)
+        if (data.new_closures) location.hash = 'sehir/tipi'
+      },1200)
+      return () => window.clearTimeout(finish)
     }
     const timer = window.setTimeout(() => refresh(data.level + 1), 2500)
     return () => window.clearTimeout(timer)
@@ -243,6 +246,8 @@ export default function SnowPanel({example}: {example?: string}) {
         {levels.map((label, i) => <button key={label} disabled={busy} aria-pressed={i === data.level}
           onClick={() => chooseLevel(i)}>{label}</button>)}
       </div>
+      {level===3 && data.new_closures>0 && <button className="start-work" onClick={()=>location.hash='sehir/tipi'}>
+        <CloudSnow size={18}/>Kapanış ve küremeyi 3D izle</button>}
       {effect ? <ImpactPanel rows={ranking} active={effect} places={places} select={chooseImpact}
         preview={preview} setPreview={setPreview} close={() => toggleImpact(origin)}/> : <>
       {!selected && <>

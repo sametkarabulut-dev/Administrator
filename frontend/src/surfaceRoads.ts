@@ -6,6 +6,10 @@ const widths: Record<string, number> = {
   service: 3.4, living_street: 3.4, track: 3.2,
 }
 
+export function streetWidth(highway: string) {
+  return widths[highway] ?? 4.8
+}
+
 // OSM noktalarındaki keskin dönüşleri sadece çizimde yumuşat.
 // Uçlar sabit kalır. Virajın köşeden sapması en fazla 75 cm olur.
 export function roadPath(points: XY[]) {
@@ -33,7 +37,7 @@ export function paintStreets(ctx: CanvasRenderingContext2D, cell: CanvasRenderin
   cell.lineCap = cell.lineJoin = ctx.lineCap = ctx.lineJoin = 'round'
   const roads = streets.filter(s => !s.properties.covered)
     .map(({ properties: p, line }) => {
-      const width = widths[p.highway] ?? 4.8
+      const width = streetWidth(p.highway)
       const dirt = p.highway === 'track' || ['unpaved','gravel','dirt','ground'].includes(p.surface ?? '')
       cell.lineWidth = width + 7
       cell.stroke(line)

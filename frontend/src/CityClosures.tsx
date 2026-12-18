@@ -79,7 +79,8 @@ export function ClosureLines({map, lines, selected, pick, route, hideLabels}: {
   </div>
 }
 
-export function useClosures(map: Map | undefined, open: boolean, toggle: (open:boolean) => void, enabled = true) {
+export function useClosures(map: Map | undefined, open: boolean, toggle: (open:boolean) => void,
+  watch: (line?: Segment)=>void, watching: boolean, enabled = true) {
   const [hour, setHour] = useState('07:00')
   const [data, setData] = useState<Dashboard>()
   const [error, setError] = useState(false)
@@ -104,12 +105,12 @@ export function useClosures(map: Map | undefined, open: boolean, toggle: (open:b
 
   useEffect(() => {
     if (!open) setSelected('')
-    if (!open || !map || !data) return
+    if (!open || !map || !data || watching) return
     if (!active && selected) {setSelected('');return}
     fit(map,focused ? [focused] : closed,Boolean(focused))
-  }, [map, open, data, selected])
+  }, [map, open, data, selected, watching])
 
-  useBack(open && (selected || "list"), () => selected ? pick('') : toggle(false))
+  useBack(open && (watching ? 'work' : selected || 'list'), () => watching ? watch() : selected ? pick('') : toggle(false))
   function pick(id:string) {
     if (id === selected && map) fit(map,focused ? [focused] : closed,Boolean(focused))
     setSelected(id)
@@ -121,6 +122,7 @@ export function useClosures(map: Map | undefined, open: boolean, toggle: (open:b
     <div className="closure-key" aria-live="polite">
       <b>{active ? active.id+' · '+active.names.join(' – ') : closed.length+' kapalı yol'}</b>
       {loader && <small>Kar temizleme önerisi · Kar puanı +{active.road.puanlar.kar}</small>}
+      {loader && focused && <button onClick={()=>watch(focused)}>Küremeyi izle</button>}
       <small>{hour} · {path?.length?'Temsili 3D güzergâh':'Şematik bağlantı'}{active && ' · '+active.road.uzunluk_km+' km'}</small>
       {focused && <button onClick={()=>fit(map,[focused])}>Yolun tamamı</button>}
       {active && <button onClick={() => pick('')}>Tümünü göster</button>}

@@ -14,6 +14,7 @@ import { fitStreet, useStreetEffect } from './StreetEffect'
 import { nearbyStreets } from './streetTrial'
 import { useClosures, type Segment } from './CityClosures'
 import { Snowfall } from './Snowfall'
+import { SnowOperation } from './SnowOperation'
 import './mapRuntime'
 import './city.css'
 
@@ -33,7 +34,7 @@ const woods: Record<string, XY> = {
   Güroymak: [41.97403, 38.5014528], Mutki: [41.7759875, 38.2976893], Hizan: [42.5220278, 38.237112],
 }
 
-export default function CityMap({agent, lake = false}: {agent?:(map:Map)=>React.ReactNode, lake?:boolean} = {}) {
+export default function CityMap({agent, lake = false, storm = false}: {agent?:(map:Map)=>React.ReactNode, lake?:boolean, storm?:boolean} = {}) {
   const canvas = useRef<HTMLDivElement>(null)
   const options = useRef<CityOptions>({ buildings: true, trees: true, streets: true, winter: false, snow: 0.85, flat: false })
   const [map, setMap] = useState<Map>()
@@ -55,6 +56,19 @@ export default function CityMap({agent, lake = false}: {agent?:(map:Map)=>React.
   const province = useRef<CityData | undefined>(undefined)
   const [trials,setTrials] = useState<Segment[]>([])
   const [trial,setTrial] = useState<Segment>()
+  const [mission,setMission] = useState<Segment | 'tipi' | undefined>(storm ? 'tipi' : undefined)
+  function watch(line?: Segment) {
+    if (line) {
+      setStreets(true)
+      setWinter(false)
+      window.scrollTo(0,0)
+    } else if (storm) {
+      if (history.state?.internal) history.back()
+      else location.hash='sehir'
+      return
+    } else if (trial && map) fitStreet(map,trial)
+    setMission(line)
+  }
   const effect = useStreetEffect(map,trial,()=>setTrial(undefined))
   const {panel,overlay} = useClosures(map,closures,open => {
     if (!open) return visit('Bitlis merkez')
@@ -64,10 +78,11 @@ export default function CityMap({agent, lake = false}: {agent?:(map:Map)=>React.
     setClosures(true)
     setSelected(undefined)
     setSite(undefined)
-  }, !agent)
+  }, watch, Boolean(mission), !agent && !storm)
 
   const [woodsOpen, setWoodsOpen] = useState(false)
-  useBack(!agent && !closures && (trial ? 'trial' : selected ? 'building' : Boolean(site || overview || woodsOpen)), () => {
+  useBack(!agent && !closures && !storm && (mission ? 'work' : trial ? 'trial' : selected ? 'building' : Boolean(site || overview || woodsOpen)), () => {
+    if (mission) return watch()
     if (trial) return setTrial(undefined)
     if (selected) return setSelected(undefined)
     visit('Bitlis merkez')
@@ -156,6 +171,7 @@ export default function CityMap({agent, lake = false}: {agent?:(map:Map)=>React.
           }
         }
         view.on('click', event => {
+          if (options.current.operation) return
           const [hit] = view.queryRenderedFeatures(event.point, { layers: ['footprint', 'blocks'] })
           const id = model.pick(event.point) ?? hit?.id
           setSelected(findBuilding(id))
@@ -274,15 +290,19 @@ export default function CityMap({agent, lake = false}: {agent?:(map:Map)=>React.
     <section className="map" aria-label="Bitlis şehir modeli">
       <div className="canvas" ref={canvas} />
       {agent && map && agent(map)}
+      {mission && map && province.current && <SnowOperation map={map} options={options.current}
+        data={province.current} source={mission} close={()=>watch()}/>}
+      {!mission && <>
       {!agent && map && falling && !flat && !closures && <Snowfall/>}
       {overlay}
       {effect.overlay}
       {!agent && map && labels && !closures && !trial && <SiteLabels map={map} active={site} onPick={focusSite}/>}
       {!agent && !closures && !trial && <HospitalInset onPick={focusSite}/>}
       {winter && <WinterKey roads={streets} city/>}
+      </>}
       {warning && <p className="warning" role="alert">{warning}</p>}
       <div className="tools">
-        {!agent && <>
+        {!agent && !mission && <>
         <button title="Bitlis Eren Üniversitesi" onClick={() => focusSite(university)}><GraduationCap size={18}/>BEÜ</button>
         <button title="Merkeze dön" onClick={() => visit('Bitlis merkez')}><Crosshair size={18}/></button>
         <button title="Görünümü değiştir" onClick={() => switchView(!flat)}>{flat ? '3D' : '2D'}</button>
@@ -291,13 +311,16 @@ export default function CityMap({agent, lake = false}: {agent?:(map:Map)=>React.
         <button title="Uzaklaştır" onClick={() => map?.zoomOut()}><Minus size={18}/></button>
       </div>
     </section>
-    {!agent && <aside>
+    {!agent && !mission && <aside>
       <h1>{trial ? 'Kapanışın etkisi' : closures ? 'Kapalı yollar' : 'Bitlis haritası'}</h1>
       {!closures && !trial && <div className="city-actions">
         <a href="#modul2"><Route/><span>Hastane rotası bul</span></a>
         <a href="#modul1/yollar"><Waypoints/><span>Yol durumlarını yönet</span></a>
         <a href="#uydu"><Satellite/><span>Kar örtüsünü incele</span></a>
       </div>}
+      {!trial && !closures && <button className="start-work" onClick={()=>location.hash='sehir/tipi'}>
+        <Snowflake size={18}/>Kar simülasyonunu başlat</button>}
+      {trial && <button className="start-work" onClick={()=>watch(trial)}>Kar ve küremeyi canlandır</button>}
       {!trial && panel}
       {effect.panel}
       {!closures && <div className="street-trial">
