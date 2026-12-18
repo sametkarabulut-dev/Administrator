@@ -1,3 +1,4 @@
+import { useBack } from './useBack'
 import { useEffect, useState } from 'react'
 import { ChevronLeft, CloudSnow, History, MapPin, Minus, Pause, Play, Plus, RotateCcw, Route } from 'lucide-react'
 import { ImpactPanel } from './ImpactPanel'
@@ -106,6 +107,14 @@ export function SnowPanel({example}: {example?: string}) {
   const [tab, setTab] = useState(example === 'yerlesimler' ? 'Yerleşimler' : example === 'gecmis' ? 'Geçmiş' : 'Yollar')
   const [selected, select] = useState(example === 'Y01' || example === 'K09' ? example : '')
   const [exploring, setExploring] = useState(false)
+  const [origin, setOrigin] = useState('')
+  const [parent, setParent] = useState('')
+  useBack(exploring ? 'impact' : selected, () => {
+    if (exploring) return toggleImpact(origin)
+    select(parent)
+    setParent('')
+    setMessage('')
+  })
   const [preview, setPreview] = useState(true)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -192,6 +201,7 @@ export function SnowPanel({example}: {example?: string}) {
   }
   function toggleImpact(id = '') {
     setPlaying(false)
+    if (!exploring) setOrigin(selected)
     setExploring(!exploring)
     chooseImpact(id)
   }
@@ -234,7 +244,7 @@ export function SnowPanel({example}: {example?: string}) {
           onClick={() => chooseLevel(i)}>{label}</button>)}
       </div>
       {effect ? <ImpactPanel rows={ranking} active={effect} places={places} select={chooseImpact}
-        preview={preview} setPreview={setPreview} close={() => toggleImpact()}/> : <>
+        preview={preview} setPreview={setPreview} close={() => toggleImpact(origin)}/> : <>
       {!selected && <>
       <div className="heading"><h1><CloudSnow size={19}/>Hastane erişimi</h1><small>{villages - missing.length} / {villages} köy</small></div>
       <section className={'result' + (missing.length ? ' alert' : '')} aria-live="polite">
@@ -261,20 +271,22 @@ export function SnowPanel({example}: {example?: string}) {
           Senaryo kayıtlı yol durumlarını değiştirmez.</p>
       </details>}
       {message && <p role="status">{message}</p>}
-      {selected ? <>
-        <button className="back" onClick={() => { select(''); setMessage('') }}><ChevronLeft size={16}/> Listeye dön</button>
+      {selected && <>
+        <button className="back" onClick={() => { select(''); setParent(''); setMessage('') }}><ChevronLeft size={16}/> Listeye dön</button>
         {road && <RoadDetails key={road.id} road={road} level={data.level} places={places} busy={busy} save={form => refresh(0, form)} />}
         {place && <article>
           <h2>{place.ad}</h2>
           <p>{place.ilce} · {place.rakim_m} m · {place.hastane ? 'Hastane' : place.nufus + ' kişi'}</p>
           <strong>Komşular ve bağlantılar</strong>
           {data.roads.filter(r => r.baslangic === place.id || r.bitis === place.id).map(r =>
-            <button className="road" key={r.id} onClick={() => select(r.id)}>
+            <button className="road" key={r.id} onClick={() => { setParent(selected); select(r.id) }}>
               {r.id} · {places[r.baslangic === place.id ? r.bitis : r.baslangic].ad}
               <em className={r.scenario}>{states[r.scenario]}</em>
             </button>)}
         </article>}
-      </> : <>
+      </>}
+      </>}
+      <div hidden={Boolean(selected || effect)}>
         <div className="tabs">
           {['Yollar', 'Yerleşimler', 'Geçmiş'].map((label, i) => {
             const Icon = [Route, MapPin, History][i]
@@ -291,8 +303,7 @@ export function SnowPanel({example}: {example?: string}) {
             <small>{h.actor} · {new Date(h.timestamp).toLocaleString('tr-TR')}</small>
             <p>{h.reason}</p>
           </article>))}
-      </>}
-      </>}
+      </div>
     </aside>
   </main>
 }
