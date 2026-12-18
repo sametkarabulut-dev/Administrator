@@ -75,7 +75,6 @@ export default function AgentPanel() {
             <b>{result.cevap}</b>
             <small>{demo?'Tarayıcıda hesaplandı · 15 Ocak 2027':(request.initial?'Örnek rota':result.model)+' · Hava '+result.hava_verisi}</small>
           </div>
-          <p className="hint">3D rota temsilidir. Noktalı çizgiler senaryo noktalarını yol ağına bağlar.</p>
           {result.arac==='standart' && !result.hedef && <button className="ask" type="button"
             onClick={()=>submit(result.kaynak+' saat '+result.saat+' 4x4 ile hastaneye ulaşabilir mi?')}>
             Aynı saatte 4×4 ile dene <ArrowUpRight size={17}/>
