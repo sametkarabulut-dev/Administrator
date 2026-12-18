@@ -4,6 +4,8 @@ import { Ban } from 'lucide-react'
 import { loadRoute, type Dashboard } from './routing'
 import type { XY } from './province'
 import {beginFlight,focusClosure,paths} from './closureCamera'
+import {Vehicle} from './Vehicle'
+import {clearingSite} from './vehiclePlacement'
 
 const hours = Array.from({length: 24}, (_, i) => String(i).padStart(2, '0') + ':00')
 export type Segment = {id: string, points: XY[], names: string[]}
@@ -95,6 +97,7 @@ export function useClosures(map: Map | undefined, open: boolean, toggle: (open:b
   const active = closed.find(r => r.id === selected)
   const path = active && paths[active.road.baslangic+'-'+active.road.bitis]
   const focused = active && path?.length ? {...active,points:path} : active
+  const loader = active && path && clearingSite(active.road,path)
 
   useEffect(() => {
     if (!open) setSelected('')
@@ -110,8 +113,10 @@ export function useClosures(map: Map | undefined, open: boolean, toggle: (open:b
 
   const overlay = open && map && data && <>
     <ClosureLines map={map} lines={focused ? [focused] : closed} selected={selected} pick={pick}/>
+    {loader && <Vehicle map={map} kind="loader" {...loader}/>}
     <div className="closure-key" aria-live="polite">
       <b>{active ? active.id+' · '+active.names.join(' – ') : closed.length+' kapalı yol'}</b>
+      {loader && <small>Kar temizleme önerisi · Kar puanı +{active.road.puanlar.kar}</small>}
       <small>{hour} · {path?.length?'Temsili 3D güzergâh':'Şematik bağlantı'}{active && ' · '+active.road.uzunluk_km+' km'}</small>
       {focused && <button onClick={()=>fit(map,[focused])}>Yolun tamamı</button>}
       {active && <button onClick={() => pick('')}>Tümünü göster</button>}

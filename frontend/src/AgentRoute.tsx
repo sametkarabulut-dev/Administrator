@@ -4,6 +4,8 @@ import {beginFlight,focusClosure,nodes,paths} from './closureCamera'
 import type {Answer} from './decision'
 import type {Dashboard} from './routing'
 import type {XY} from './province'
+import {Vehicle} from './Vehicle'
+import {clearingSite,heading} from './vehiclePlacement'
 
 function legs(data:Dashboard, result:Answer) {
   let current = result.kaynak
@@ -23,12 +25,14 @@ export function AgentRoute({map,data,result}: {map:Map,data:Dashboard,result:Ans
   const lines=useMemo(()=>legs(data,result),[data,result])
   const [focus,setFocus]=useState('')
   const animation=useRef(0)
-  const [position,setPosition]=useState<XY>()
+  const [position,setPosition]=useState<{center:XY,angle:number}>()
   const [,refresh]=useState(0)
   const source=nodes[result.kaynak]
   const target=result.hedef ? nodes[result.hedef] : null
   const inspectingBarrier=target && result.engeller.includes(focus)
   const visible=target ? lines.filter(l=>inspectingBarrier ? l.id===focus : result.rota.includes(l.id)) : lines
+  const selectedRoad=visible.find(l=>l.id===focus)
+  const loader=selectedRoad && clearingSite(selectedRoad.road,selectedRoad.points)
   const name=(id:string)=>data.settlements.find(p=>p.id===id)!.ad
   function stop() {
     cancelAnimationFrame(animation.current)
@@ -63,7 +67,7 @@ export function AgentRoute({map,data,result}: {map:Map,data:Dashboard,result:Ans
         map.easeTo({center,offset:[wide?165:0,0],pitch:53,bearing:-18,zoom,duration:i===1?0:480})
         lastMove=now
       }
-      setPosition(center)
+      setPosition({center,angle:heading(a,b)})
       animation.current=requestAnimationFrame(frame)
     }
     animation.current=requestAnimationFrame(frame)
@@ -130,13 +134,16 @@ export function AgentRoute({map,data,result}: {map:Map,data:Dashboard,result:Ans
         })}
       </svg>
       {visible.map(l=><button key={l.id} className={'route-tag '+l.road.durum}
-        style={project(l.points[Math.floor(l.points.length/2)] ?? l.end)}
+        style={{...project(l.points[Math.floor(l.points.length/2)] ?? l.end),marginTop:loader && l.id===focus ? -64 : 0}}
         onClick={()=>view(l.id)}>{l.id}{l.road.durum==='kapali'?' · Kapalı':l.road.durum==='riskli'?' · Riskli':''}</button>)}
       {result.kaynak!==result.hedef && <strong className="route-origin" style={project(source)}>{name(result.kaynak)}</strong>}
       {target && result.hedef && <strong className="route-target" style={project(target)}>✚ {name(result.hedef)} Hastanesi</strong>}
-      {position && <span className="route-car" style={project(position)}>{result.arac==='4x4'?'✚':'●'}</span>}
+      {loader && <Vehicle map={map} kind="loader" {...loader}/>}
+      {position && (result.arac==='4x4' ? <Vehicle map={map} kind="ambulance" {...position}/> :
+        <span className="route-car" style={project(position.center)}>●</span>)}
     </div>
     <div className="agent-key">
+      {loader && <p>Kar temizleme önerisi · {focus}</p>}
       <b>{inspectingBarrier ? focus+' rotada kullanılmıyor' : target ? result.rota.length ? 'Seçilen rota · '+result.rota.join(' → ') : 'Hastanedesiniz' : 'Hastaneye geçiş yok'} · {result.saat}</b>
       <div>
         {result.rota.length>0 && <button className="follow" onClick={position?stop:follow}>{position?'Durdur':'Rotayı izle'}</button>}
