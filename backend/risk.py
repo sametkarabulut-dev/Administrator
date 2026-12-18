@@ -5,6 +5,7 @@ from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 
+from .night import night_points
 from .road import road_status
 from .s1 import read
 from .store import snapshot
@@ -40,7 +41,7 @@ def risk(road, w, *, s4=False):
     }
     if s4:
         hour_of_day = int(w["zaman"][11:13])
-        points["gece"] = int(points["rakim"] and (hour_of_day >= 22 or hour_of_day < 6))
+        points["gece"] = night_points(road["en_yuksek_rakim_m"], hour_of_day)
         points["camur"] = int(road["tip"] == "toprak" and w["sicaklik_c"] > 0)
     score = sum(points.values())
     status = road_status(score, road["durum"])

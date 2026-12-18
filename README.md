@@ -99,7 +99,7 @@ Verilen v2 dosyalarında 12 yeni sorun ve özgün veride de bulunan bir tutarsı
 ## S4 · Valilik kararı
 
 [Bozdağ 05.00 örneğini açın](http://127.0.0.1:8010/#modul2/s4) ve saati 06.00 yaparak gece puanının kalkmasını izleyin.
-Rota panelindeki S4 seçeneği, 22.00 dahil 06.00 hariç 1800 m ve üzerindeki yollara bir puan ekler. Toprak yolda sıcaklık 0 °C üstündeyse bir puan daha eklenir.
+S4 seçildiğinde [risk.py](backend/risk.py), [night.py](backend/night.py) içindeki `night_points` fonksiyonunu çağırır. Gece puanı 1800 m ve üzerindeki yollarda 22.00 dahil, 06.00 hariç +1 olur. Toprak yolda sıcaklık 0 °C üstündeyse bir puan daha eklenir.
 `/api/risk`, `/api/rota` ve `/api/modul2` için `&s4=true` kullanın. Varsayılan sorgular ve ajan Modül 2 kurallarını korur.
 
 ## S1 · Fırtına uyarısı 2027/03
