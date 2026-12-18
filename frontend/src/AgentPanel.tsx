@@ -4,6 +4,7 @@ import places from '../../shared/data/competition/yerlesimler.json'
 import { answer, parseQuestion, type Answer } from './decision'
 import { loadRoute, type Dashboard } from './routing'
 import './agent.css'
+import { ChatHelp } from './ChatHelp'
 
 const AgentMap = lazy(() => import('./AgentMap'))
 const examples = [
@@ -74,7 +75,8 @@ export default function AgentPanel() {
         </label>}
         <button className="ask" disabled={!text.trim()}>Rotayı sor <ArrowUpRight size={17}/></button>
       </form>
-      {error ? <p role="alert">{error}</p> : !result ? <p role="status">Rota hesaplanıyor…</p> :
+      {error ? <><p role="alert">{error}</p>
+        <ChatHelp question={request.question} demo={demo}/></> : !result ? <p role="status">Rota hesaplanıyor…</p> :
         <section aria-live="polite">
           <div className="decision">
             <small>{source?.ad} · {result.saat} · {result.arac}{result.s4 && ' · S4'}</small>

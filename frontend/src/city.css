@@ -98,6 +98,41 @@
   .city .maplibregl-ctrl-attrib { max-width: calc(100vw - 414px) }
 }
 .snowfall { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.workspace:has(.snow-work) header { border-radius: 15px }
+.snow-work {
+  position: absolute; inset: 0; display: grid; align-items: end; justify-items: center;
+  padding: 0 10px 39px; pointer-events: none; z-index: 1;
+}
+.work-box {
+  width: min(470px,100%); padding: 10px 16px 14px; border-radius: 16px;
+  color: white; border: 1px solid #bfeaff45; background: #101e29f5;
+  box-shadow: 0 10px 35px #06152355; pointer-events: auto;
+}
+.work-box .snowfall { z-index: -1 }
+.work-title, .work-state, .work-progress, .work-steps { display: flex; align-items: center; gap: 8px }
+.work-title { color: #afdbed; justify-content: space-between; font-size: 13px }
+.work-title small { font-size: 13px }
+.work-box select { width: 100%; background: #253a47; border: 1px solid #ffffff28; padding: 8px; border-radius: 8px }
+.work-state { margin: 6px 0; font-size: 13px; color: #dbecf7 }
+.work-state strong { font-size: 16px; color: #76d7ff }
+.work-state .blocked { color: #ff9784 }
+.work-state .flow { color: #65e9a1 }
+.work-state button { margin-left: auto }
+.work-progress input { min-width: 0; flex: 1 }
+.work-progress output { font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap }
+.work-progress button:first-child, button.start-work { background: #75d3ff; color: #072333 }
+.city button.start-work svg { color: inherit }
+button.start-work { width: 100%; padding: 11px; margin-bottom: 10px; font-weight: 700 }
+.work-steps { gap: 5px; margin-top: 10px }
+.work-steps button { flex: auto; background: #ffffff0e; font-size: 12px; padding: 7px 4px }
+.work-steps button[aria-pressed=true] { color: #8ae4ff; background: #264a60 }
+@media (max-width: 850px) {
+  .city .map:has(.snow-work) { height: calc(100dvh - 92px); min-height: 510px }
+  .snow-work { padding-bottom: 56px }
+  .work-box { padding: 6px 10px 10px }
+  .work-steps button { font-size: 11px }
+  .workspace:has(.snow-work) header { border-radius: 0 }
+}
 .city .snow-toggle { padding: 12px 4px }
 .closures > button { width: 100%; padding: 11px; background: #ff596213; border: 1px solid #ff747964; color: #ffb5b7; font-size: 14px }
 .city .closures svg, .closed-list b { color: #ff787e }

@@ -1,6 +1,7 @@
 import json
 import os
 import secrets
+from typing import Literal
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -45,13 +46,29 @@ class Question(BaseModel):
     yerel: bool = False
 
 
+class Message(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=2000)
+
+
+class Chat(BaseModel):
+    messages: list[Message] = Field(min_length=1, max_length=5)
+
+
+@app.post("/api/sohbet")
+def chat(body: Chat):
+    return agent_request("/sohbet", body)
+
+
 @app.post("/api/ajan")
 def ask(question: Question, harita: bool = False):
-    url = os.getenv("AGENT_URL", "http://127.0.0.1:8001") + "/sor"
-    if harita:
-        url += "?map=1"
+    return agent_request("/sor?map=1" if harita else "/sor", question)
+
+
+def agent_request(path: str, question: BaseModel):
+    url = os.getenv("AGENT_URL", "http://127.0.0.1:8001") + path
     request = Request(url, data=question.model_dump_json().encode(),
-                      headers={"Content-Type": "application/json"})
+                      headers={"Content-Type": "application/json", "X-Service-Key": SERVICE_KEY})
     try:
         with urlopen(request, timeout=18) as response:
             return json.load(response)
