@@ -27,6 +27,8 @@ export function AgentRoute({map,data,result}: {map:Map,data:Dashboard,result:Ans
   const [,refresh]=useState(0)
   const source=nodes[result.kaynak]
   const target=result.hedef ? nodes[result.hedef] : null
+  const inspectingBarrier=target && result.engeller.includes(focus)
+  const visible=target ? lines.filter(l=>inspectingBarrier ? l.id===focus : result.rota.includes(l.id)) : lines
   const name=(id:string)=>data.settlements.find(p=>p.id===id)!.ad
   function stop() {
     cancelAnimationFrame(animation.current)
@@ -83,6 +85,7 @@ export function AgentRoute({map,data,result}: {map:Map,data:Dashboard,result:Ans
     }
     const box=new LngLatBounds()
     for (const line of lines) {
+      if(!id && target && !result.rota.includes(line.id)) continue
       if(id && line.id!==id) continue
       for (const p of [line.start,...line.points,line.end]) box.extend(p)
     }
@@ -113,7 +116,7 @@ export function AgentRoute({map,data,result}: {map:Map,data:Dashboard,result:Ans
   return <>
     <div className="closure-overlay agent-lines">
       <svg aria-hidden="true">
-        {lines.map(({id,road,points,links})=>{
+        {visible.map(({id,road,points,links})=>{
           const color=road.durum==='kapali'?'#ff394b':road.durum==='riskli'?'#ffae24':'#13baff'
           const line=coords(points)
           return <g key={id} opacity={focus.startsWith('Y') && focus!==id ? 0.35 : 1}>
@@ -126,7 +129,7 @@ export function AgentRoute({map,data,result}: {map:Map,data:Dashboard,result:Ans
           </g>
         })}
       </svg>
-      {lines.map(l=><button key={l.id} className={'route-tag '+l.road.durum}
+      {visible.map(l=><button key={l.id} className={'route-tag '+l.road.durum}
         style={project(l.points[Math.floor(l.points.length/2)] ?? l.end)}
         onClick={()=>view(l.id)}>{l.id}{l.road.durum==='kapali'?' · Kapalı':l.road.durum==='riskli'?' · Riskli':''}</button>)}
       {result.kaynak!==result.hedef && <strong className="route-origin" style={project(source)}>{name(result.kaynak)}</strong>}
@@ -134,12 +137,13 @@ export function AgentRoute({map,data,result}: {map:Map,data:Dashboard,result:Ans
       {position && <span className="route-car" style={project(position)}>{result.arac==='4x4'?'✚':'●'}</span>}
     </div>
     <div className="agent-key">
-      <b>{target ? result.rota.join(' → ') || 'Hastanedesiniz' : 'Hastaneye geçiş yok'} · {result.saat}</b>
+      <b>{inspectingBarrier ? focus+' rotada kullanılmıyor' : target ? result.rota.length ? 'Seçilen rota · '+result.rota.join(' → ') : 'Hastanedesiniz' : 'Hastaneye geçiş yok'} · {result.saat}</b>
       <div>
         {result.rota.length>0 && <button className="follow" onClick={position?stop:follow}>{position?'Durdur':'Rotayı izle'}</button>}
-        <button onClick={()=>view('')}>Tümünü gör</button>
+        <button onClick={()=>view('')}>{inspectingBarrier?'Rotaya dön':'Tümünü gör'}</button>
         {lines.some(l=>l.id===focus && l.road.durum==='kapali') && <button onClick={()=>view(focus,true)}>Yolun tamamı</button>}
-        {lines.map(l=><button key={l.id} aria-pressed={focus===l.id} onClick={()=>view(l.id)}>{l.id}</button>)}
+        {lines.map(l=><button key={l.id} aria-pressed={focus===l.id} onClick={()=>view(l.id)}>{l.id}
+          {result.engeller.includes(l.id) && (l.road.durum==='kapali'?' · Kapalı':' · Araç geçemez')}</button>)}
         {target && <button onClick={()=>view('hospital')}>Hastaneye yaklaş</button>}
       </div>
     </div>

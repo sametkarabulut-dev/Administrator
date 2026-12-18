@@ -30,7 +30,7 @@ def weather(ilce: str, saat: str):
     return record
 
 
-def risk(road, w):
+def risk(road, w, *, s4=False):
     points = {
         "tip": {"asfalt": 0, "stabilize": 1, "toprak": 2}[road["tip"]],
         "kar": sum(w["kar_cm"] >= t for t in (10, 30, 50)),
@@ -38,13 +38,17 @@ def risk(road, w):
         "rakim": int(road["en_yuksek_rakim_m"] >= 1800),
         "buzlanma": int(w["sicaklik_c"] <= -10),
     }
+    if s4:
+        hour_of_day = int(w["zaman"][11:13])
+        points["gece"] = int(points["rakim"] and (hour_of_day >= 22 or hour_of_day < 6))
+        points["camur"] = int(road["tip"] == "toprak" and w["sicaklik_c"] > 0)
     score = sum(points.values())
     status = road_status(score, road["durum"])
     return {**road, "manuel": road["durum"], "durum": status, "skor": score,
             "puanlar": points, "hava": w}
 
 
-def hourly(data, time, s1=False, records=None):
+def hourly(data, time, s1=False, records=None, *, s4=False):
     if records is None:
         records, _ = latest()
     # Geçmiş en yeniden başlar. Sonraki yetkili kayıtlarını geri alma.
@@ -58,7 +62,7 @@ def hourly(data, time, s1=False, records=None):
             road = {**road, "durum": last["previous"]}
         if s1 and road["id"] in STORM["kapatilan_yollar"]:
             road = {**road, "durum": "kapali"}
-        roads.append(risk(road, records[road["hava_bolgesi"], time]))
+        roads.append(risk(road, records[road["hava_bolgesi"], time], s4=s4))
     return roads
 
 
@@ -98,22 +102,22 @@ def nearest(places, roads, source, vehicle):
 
 
 @router.get("/risk")
-def risks(saat: str, s1: bool = False):
-    return hourly(snapshot(), hour(saat), s1)
+def risks(saat: str, s1: bool = False, s4: bool = False):
+    return hourly(snapshot(), hour(saat), s1, s4=s4)
 
 
 @router.get("/rota")
-def route(kaynak: str, arac: Vehicle, saat: str, s1: bool = False):
+def route(kaynak: str, arac: Vehicle, saat: str, s1: bool = False, s4: bool = False):
     data = snapshot()
-    roads = hourly(data, hour(saat), s1)
+    roads = hourly(data, hour(saat), s1, s4=s4)
     return nearest(data["settlements"], roads, kaynak, arac)
 
 
 @router.get("/modul2")
-def dashboard(kaynak: str, arac: Vehicle, saat: str, s1: bool = False):
+def dashboard(kaynak: str, arac: Vehicle, saat: str, s1: bool = False, s4: bool = False):
     data = snapshot()
     records, status = latest()
-    roads = hourly(data, hour(saat), s1, records)
+    roads = hourly(data, hour(saat), s1, records, s4=s4)
     places = data["settlements"]
     return {"settlements": places, "roads": roads, "route": nearest(places, roads, kaynak, arac),
             "hava_verisi": status}
