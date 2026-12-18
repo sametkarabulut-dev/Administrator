@@ -13,7 +13,7 @@ def operations():
 
 @router.get("/settlements/{place_id}")
 def settlement_detail(place_id: str):
-    data = store.snapshot()
+    data = store.snapshot(latest_only=True)
     places = {s["id"]: s for s in data["settlements"]}
     if place_id not in places:
         raise HTTPException(404, "Yerleşim bulunamadı")

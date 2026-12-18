@@ -3,6 +3,7 @@ import json
 import logging
 import math
 import os
+from functools import lru_cache
 from pathlib import Path
 from threading import Lock
 
@@ -19,7 +20,14 @@ WEATHER = {}
 
 
 def load(path):
-    rows = json.loads(path.read_text(encoding="utf-8-sig"))
+    # Aynı boyut ve tarihle yenilenen dosyayı bile fark et. Okuma hatası
+    # yine "son bilinen" yoluna düşer. Yalnız başarılı doğrulama saklanır.
+    return _validated(path.read_bytes())
+
+
+@lru_cache(maxsize=1)
+def _validated(content):
+    rows = json.loads(content.decode("utf-8-sig"))
     result = {}
     for row in rows:
         for key in ("kar_cm", "ruzgar_kmh", "sicaklik_c"):
@@ -41,7 +49,7 @@ def latest():
                 return WEATHER.copy(), status
             try:
                 rows = load(path)
-            except (OSError, ValueError, KeyError, TypeError, OverflowError):
+            except (OSError, ValueError, KeyError, TypeError, OverflowError, RecursionError):
                 continue
             if path == SOURCE and rows != WEATHER:
                 temp = CACHE.with_suffix(".tmp.local")

@@ -3,8 +3,10 @@ from fastapi.testclient import TestClient
 
 from backend import store
 from backend.main import app
-from backend.risk import WEATHER, nearest, risk
+from backend.risk import STORM, WEATHER, nearest, risk
 from backend.s1 import read, storm
+
+NOTICE = STORM["kaynak"] + " · " + STORM["yayin_zamani"]
 
 
 @pytest.fixture
@@ -69,6 +71,29 @@ def test_announcement_and_later_manual_override(client):
     assert status() == "kapali"
 
 
+def test_notice_text_cannot_undo_unrelated_manual_changes(client):
+    store.change_status("Y17", "kapali", "AKOM", NOTICE)
+    store.change_status("Y14", "riskli", "AKOM", NOTICE)
+    rows = client.get("/api/risk?saat=10").json()
+    manual = {road["id"]: road["manuel"] for road in rows}
+    assert manual["Y17"] == "kapali"
+    assert manual["Y14"] == "riskli"
+
+
+@pytest.mark.parametrize("import_first", [False, True])
+def test_manual_closure_matching_notice_is_independent_and_idempotent(client, import_first):
+    if import_first:
+        storm(apply=True)
+    body = {"status": "kapali", "actor": "AKOM", "reason": NOTICE, "source": "s1"}
+    saved = client.patch("/api/roads/Y14", json=body).json()
+    assert "source" not in saved["history"][0]
+    assert client.patch("/api/roads/Y14", json=body).json() == saved
+    storm(apply=True)
+    rows = client.get("/api/risk?saat=07").json()
+    assert next(r["manuel"] for r in rows if r["id"] == "Y14") == "kapali"
+    assert all("source" not in row for row in client.get("/api/operations").json()["history"])
+
+
 def test_vehicle_restrictions_and_reverse_edge():
     places = [dict(id="K", hastane=False), dict(id="H", hastane=True)]
     road = dict(id="Y", baslangic="H", bitis="K", uzunluk_km=3, durum="riskli")
@@ -91,6 +116,10 @@ def test_cheaper_hospital_wins_after_risk_penalty():
     ("K15", "06", "GUR", 19.5, ["Y29", "Y28"]),
     ("K10", "01", "AHL", 30, ["Y24", "Y23"]),
     ("K12", "23", "ADC", 25, ["Y26", "Y25"]),
+    # S6: Sarıçiçek'te hem erişim hem en ucuz rota saate göre değişir.
+    ("K08", "05", None, None, []),
+    ("K08", "06", "MUT", 33, ["Y20"]),
+    ("K08", "07", "MUT", 29, ["Y19", "Y18", "Y17"]),
 ])
 def test_s4_routes(client, source, hour, target, cost, path):
     params = dict(kaynak=source, saat=hour, arac="4x4", s4=True)
