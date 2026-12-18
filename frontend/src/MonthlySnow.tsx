@@ -6,6 +6,7 @@ import snowfall from '../../shared/data/real/snowfall-days.json'
 import network from '../../shared/data/real/bitlis.json'
 import { FieldRecords } from './FieldRecords'
 import './monthly.css'
+import './mapRuntime'
 
 const { north, west, step, rows, cols, months } = snow
 const names = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']

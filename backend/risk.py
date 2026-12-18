@@ -14,7 +14,6 @@ from .weather import WEATHER, latest
 router = APIRouter(prefix="/api")
 Vehicle = Literal["standart", "4x4"]
 STORM = read("S1_kapatma_listesi.json")
-NOTICE = STORM["kaynak"] + " · " + STORM["yayin_zamani"]
 
 
 def hour(value):
@@ -25,7 +24,8 @@ def hour(value):
 
 @router.get("/hava")
 def weather(ilce: str, saat: str):
-    record = latest()[0].get((ilce, hour(saat)))
+    time = hour(saat)
+    record = latest()[0].get((ilce, time))
     if not record:
         raise HTTPException(404, "Hava bölgesi bulunamadı")
     return record
@@ -59,10 +59,11 @@ def hourly(data, time, s1=False, records=None, *, s4=False):
     roads = []
     for road in data["roads"]:
         last = changes.get(road["id"])
-        if last and last["actor"] == "AKOM" and last["reason"] == NOTICE and not s1:
-            road = {**road, "durum": last["previous"]}
-        if s1 and road["id"] in STORM["kapatilan_yollar"]:
-            road = {**road, "durum": "kapali"}
+        if road["id"] in STORM["kapatilan_yollar"]:
+            if s1:
+                road = {**road, "durum": "kapali"}
+            elif last and last.get("source") == "s1":
+                road = {**road, "durum": last["previous"]}
         roads.append(risk(road, records[road["hava_bolgesi"], time], s4=s4))
     return roads
 
@@ -104,21 +105,24 @@ def nearest(places, roads, source, vehicle):
 
 @router.get("/risk")
 def risks(saat: str, s1: bool = False, s4: bool = False):
-    return hourly(snapshot(latest_only=True), hour(saat), s1, s4=s4)
+    time = hour(saat)
+    return hourly(snapshot(latest_only=True), time, s1, s4=s4)
 
 
 @router.get("/rota")
 def route(kaynak: str, arac: Vehicle, saat: str, s1: bool = False, s4: bool = False):
+    time = hour(saat)
     data = snapshot(latest_only=True)
-    roads = hourly(data, hour(saat), s1, s4=s4)
+    roads = hourly(data, time, s1, s4=s4)
     return nearest(data["settlements"], roads, kaynak, arac)
 
 
 @router.get("/modul2")
 def dashboard(kaynak: str, arac: Vehicle, saat: str, s1: bool = False, s4: bool = False):
+    time = hour(saat)
     data = snapshot(latest_only=True)
     records, status = latest()
-    roads = hourly(data, hour(saat), s1, records, s4=s4)
+    roads = hourly(data, time, s1, records, s4=s4)
     places = data["settlements"]
     return {"settlements": places, "roads": roads, "route": nearest(places, roads, kaynak, arac),
             "hava_verisi": status}

@@ -3,6 +3,7 @@ import { BufferGeometry, Camera, Matrix4, Mesh, Raycaster, Scene, Vector3, WebGL
 import { facadeMaterial, makeBuildings } from './facades'
 import { createTrees } from './cityTrees'
 import { groundMaterial, makeGround } from './ground'
+import { coversView } from './cityFrame'
 import type { CityData } from './province'
 
 export type Building = {
@@ -69,6 +70,11 @@ export function cityLayer(view: CityMap, data: CityData, options: CityOptions) {
     if (event.sourceId === 'ground' && view.isSourceLoaded('ground')) refresh()
   }
 
+  function onMoveEnd() {
+    if (options.flat || view.getZoom() < DETAIL_ZOOM) return
+    if (dirty || !frame || !coversView(frame, view.getBounds(), view.getZoom(), false)) refresh()
+  }
+
   // Tıklanan pikselden görünen ilk çatıya veya cepheye ışın gönder.
   function pick(point: { x: number, y: number }): number | undefined {
     if (!options.buildings || options.flat || view.getZoom() < DETAIL_ZOOM) return
@@ -86,7 +92,7 @@ export function cityLayer(view: CityMap, data: CityData, options: CityOptions) {
     onAdd(_, gl) {
       renderer = new WebGLRenderer({ canvas: view.getCanvas(), context: gl })
       renderer.autoClear = false
-      view.on('moveend', refresh)
+      view.on('moveend', onMoveEnd)
       view.on('sourcedata', onData)
     },
     render(_, args) {
@@ -94,8 +100,7 @@ export function cityLayer(view: CityMap, data: CityData, options: CityOptions) {
       // Uzun sürükleme ya da tekerlek hareketinde önceki yüzeyin kenarı görünmesin.
       const zoom = view.getZoom()
       if (frame && view.isMoving() && performance.now() - frame.time > 180 && frame.box.contains(view.getCenter())) {
-        const box = view.getBounds()
-        if (zoom - frame.zoom > .8 || !frame.box.contains(box.getNorthWest()) || !frame.box.contains(box.getSouthEast())) {
+        if (!coversView(frame, view.getBounds(), zoom, true)) {
           rebuild(MercatorCoordinate.fromLngLat(view.getCenter()))
         }
       } else if (dirty && !view.isMoving()) rebuild(MercatorCoordinate.fromLngLat(view.getCenter()))
@@ -110,7 +115,7 @@ export function cityLayer(view: CityMap, data: CityData, options: CityOptions) {
       renderer.render(scene, camera)
     },
     onRemove() {
-      view.off('moveend', refresh)
+      view.off('moveend', onMoveEnd)
       view.off('sourcedata', onData)
       material.dispose()
       mesh.geometry.dispose()

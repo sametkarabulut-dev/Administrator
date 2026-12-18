@@ -3,7 +3,7 @@ import { RotateCcw, Route } from 'lucide-react'
 import { loadNetwork, simulate, type Network } from './api'
 import { RoadMap } from './RoadMap'
 
-export function DistrictDemo() {
+export default function DistrictDemo() {
   const [network, setNetwork] = useState<Network>()
   const [closed, setClosed] = useState<string[]>([])
   const [missing, setMissing] = useState<string[]>([])

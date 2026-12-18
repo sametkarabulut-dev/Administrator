@@ -17,8 +17,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test frontend/tests/*.test.mjs
       - run: npm ci --prefix frontend
+      - run: node --test frontend/tests/*.test.mjs
       - run: npm run build --prefix frontend
       - name: Statik demoyu üret ve çekirdekle karşılaştır
         run: |

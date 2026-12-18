@@ -16,7 +16,8 @@ def storm(apply=False):
     closures = notice["kapatilan_yollar"]
     result = impact(read("yerlesimler.json"), read("yollar.json"), closures)
     if apply:
-        change_statuses(closures, "kapali", "AKOM", notice["kaynak"] + " · " + notice["yayin_zamani"])
+        reason = notice["kaynak"] + " · " + notice["yayin_zamani"]
+        change_statuses(closures, "kapali", "AKOM", reason, source="s1")
     return result
 
 

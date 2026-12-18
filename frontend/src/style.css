@@ -28,7 +28,7 @@ nav { top: 18px; right: 18px; font-size: 13px; font-weight: 650 }
 nav > * { border-radius: 10px; padding: 11px 15px; height: 42px }
 nav button:hover, .tools button:hover { background: #363a3b }
 nav button[aria-pressed=true], nav svg, .tools button[aria-pressed=true] { color: var(--accent) }
-main, .map, .canvas { position: absolute; inset: 0 }
+main, .map, .map .canvas { position: absolute; inset: 0 }
 .map { background: #25343e }
 .tools { display: grid; right: 18px; top: 48%; gap: 6px }
 .tools button { width: 40px; height: 40px; border-radius: 10px }

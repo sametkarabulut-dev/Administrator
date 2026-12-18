@@ -9,13 +9,21 @@ import { buildingFiles, readFeatures, spatialIndex, type CityData, type Road, ty
 
 export const total = 8904 + Object.values(index).reduce((a,b) => a+b, 0)
 
+// Yalnız sürümlü, sabit katmanları paylaş. Binalar ve kar verisi her haritaya özel.
+let base: {roads: Road[], land: Land[], index: Pick<CityData, 'roads' | 'land'>} | undefined
+
 export async function loadProvince(view: View, signal: AbortSignal): Promise<CityData> {
-  const [roads, land] = await Promise.all([readFeatures<Road>(roadsUrl,signal), readFeatures<Land>(landUrl,signal)])
+  if (!base) {
+    const [roads, land] = await Promise.all([readFeatures<Road>(roadsUrl,signal), readFeatures<Land>(landUrl,signal)])
+    signal.throwIfAborted()
+    base = { roads, land, index: { roads: spatialIndex(roads), land: spatialIndex(land) } }
+  }
   signal.throwIfAborted()
+  const { roads, land } = base
   view.getSource<GeoJSONSource>('streets')!.setData({ type: 'FeatureCollection', features: roads })
   view.getSource<GeoJSONSource>('landmarks')!.setData({ type: 'FeatureCollection', features: land })
   return {
-    buildings: () => [], roads: spatialIndex(roads), land: spatialIndex(land),
+    buildings: () => [], ...base.index,
     trees: box => (treePoints as XY[]).filter(p => box.contains(p)),
   }
 }
