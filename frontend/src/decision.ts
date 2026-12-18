@@ -11,17 +11,21 @@ function normalize(value:string) {
 const units = ['sifir','bir','iki','uc','dort','bes','alti','yedi','sekiz','dokuz']
 const writtenHours = [...units,'on',...units.slice(1).map(u=>'on '+u),'yirmi',...units.slice(1,4).map(u=>'yirmi '+u)]
 const hourWords = new RegExp('\\b(saat|sabah|aksam|gece|ogleden sonra)(?: saat)? ('+
-  [...writtenHours].reverse().join('|')+")(?:['’]?(?:da|de|ta|te))?\\b",'g')
+  [...writtenHours].reverse().join('|')+"|\\d{1,2})(?:[:.]00)?(?![:.]\\d)(?:\\s*['’]?(?:da|de|ta|te))?\\b",'g')
 
 function readHours(text:string) {
   if (/\b(bucuk\w*|ceyrek\w*|kala|yirmi (?:dort|bes|alti|yedi|sekiz|dokuz)\w*)\b/.test(text))
     throw new QuestionError('Yalnız tam saatler destekleniyor.')
-  return text.replace(/\s+/g,' ').replace(hourWords,(_,period,word)=>{
-    let h=writtenHours.indexOf(word)
-    if ((period==='aksam'||period==='ogleden sonra') && h>0 && h<12) h+=12
-    if (period==='gece' && h===12) h=0
-    return 'saat '+h+':00'
-  })
+  return text.replace(/\s+/g,' ')
+    .replace(/\bgece yarisi(?:nda)?\b/g,'00:00')
+    .replace(/\b(?:oglen|ogle vakti)\b(?! (?:saat|\d|on|bir|iki|uc)\b)/g,'12:00')
+    .replace(hourWords,(_,period,word)=>{
+      let h=Number.isNaN(+word) ? writtenHours.indexOf(word) : +word
+      if ((period==='aksam'||period==='ogleden sonra') && h>0 && h<12) h+=12
+      if (period==='gece' && h>=8 && h<12) h+=12
+      if (period==='gece' && h===12) h=0
+      return 'saat '+h+':00'
+    })
 }
 
 export function parseQuestion(question:string, places:Place[]) {
@@ -29,7 +33,7 @@ export function parseQuestion(question:string, places:Place[]) {
   const sources = places.filter(p => {
     const name = normalize(p.ad)
     const alias = p.id === 'M' ? 'bitlis(?: merkez)?|merkez' : name
-    return new RegExp('\\b(?:'+alias+'|'+normalize(p.id)+')(?:n?dan|n?den|tan|ten)?\\b').test(text)
+    return new RegExp('\\b(?:'+alias+'|'+normalize(p.id)+')(?:n?[dt][ae](?:n|yim|yiz)?)?\\b').test(text)
   })
   if (sources.length !== 1) throw new QuestionError('Tek bir çıkış yeri yazın. Örneğin Taşlıyamaç veya K06.')
   const times = [...text.matchAll(/\b(?:saat\s*[:=]?\s*(\d{1,2})(?:[:.](\d+))?|(\d{1,2})[:.](\d+)|(\d{1,2})(?=['’]?(?:da|de|ta|te)\b))\b/g)]
@@ -39,8 +43,8 @@ export function parseQuestion(question:string, places:Place[]) {
   const minutes = match[2] ?? match[4]
   if (+hour > 23 || (minutes !== undefined && minutes !== '00'))
     throw new QuestionError('00:00 ile 23:00 arasında tam saat belirtin.')
-  const ambulance = /\b(?:ambulans\w*|4\s*[x×]\s*4|dort ceker\w*)\b/.test(text)
-  const standard = /\b(?:standart|standard|normal|otomobil\w*|binek)\b/.test(text)
+  const ambulance = /\b(?:ambulans\w*|4\s*[x×]\s*4|dort ceker\w*|arazi arac\w*)\b/.test(text)
+  const standard = /\b(?:standart|standard|normal|otomobil\w*|binek|arabam\w*|(?:kendi|sahsi) arac\w*)\b/.test(text)
   if (ambulance === standard) throw new QuestionError('Tek bir araç belirtin. Ambulans, 4x4 veya standart araç.')
   return {kaynak:sources[0].id, saat:hour.padStart(2,'0')+':00', arac:ambulance?'4x4':'standart'}
 }
@@ -71,7 +75,7 @@ export function answer(soru:string, params:ReturnType<typeof parseQuestion>, dat
       }
     }
   }
-  const barriers = roads.filter(r=>blocked(r) && adjacent(r) &&
+  const barriers = hospital && !path.length ? [] : roads.filter(r=>blocked(r) && adjacent(r) &&
     !(reached.has(r.baslangic) && reached.has(r.bitis)))
   const gerekce = path.map(explain)
   if (hospital && !path.length) gerekce.push('Çıkış yerinde hastane var.')
