@@ -1,3 +1,6 @@
+from io import BytesIO
+from urllib.error import HTTPError
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -38,3 +41,22 @@ def test_weather_outage_and_recovery(client):
     assert plan().json()["hava_verisi"] == "son bilinen"
     weather.SOURCE.write_bytes(source.read_bytes())
     assert plan().json() == fresh
+
+
+@pytest.mark.parametrize("code,body,expected", [
+    (400, b'{"detail":"Saat gerekli"}', 400),
+    (503, b'{"detail":"Hava yok"}', 503),
+    (502, b"<html>upstream</html>", 502),
+    (500, b'{"detail":"upstream"}', 502),
+    (400, b"[]", 502),
+])
+def test_agent_proxy_handles_incomplete_errors(client, monkeypatch, code, body, expected):
+    def unavailable(request, timeout):
+        raise HTTPError(request.full_url, code, "error", {}, BytesIO(body))
+
+    monkeypatch.setattr(main, "urlopen", unavailable)
+    response = client.post("/api/ajan", json={"soru": "K06 saat 10 ambulans"})
+    assert response.status_code == expected
+    assert "upstream" not in response.text
+    if expected != 502:
+        assert response.json()["detail"].encode() in body

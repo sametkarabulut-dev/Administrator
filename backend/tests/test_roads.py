@@ -105,3 +105,23 @@ def test_invalid_batch_rolls_back(client):
     with pytest.raises(KeyError):
         store.change_statuses(["Y08", "Y99"], "kapali", "AKOM", "Test")
     assert store.snapshot() == before
+
+
+def test_route_reads_committed_state_during_write(client):
+    before = store.snapshot()
+    with store.transaction() as writer:
+        writer.execute("UPDATE yollar SET durum='kapali' WHERE id='Y01'")
+        assert store.snapshot(latest_only=True) == before
+    assert store.get_road("Y01")["durum"] == "kapali"
+
+
+def test_route_snapshot_keeps_only_last_change_per_road(client):
+    for road in ("Y01", "Y02"):
+        for status in ("acik", "kapali", "riskli"):
+            store.change_status(road, status, "Ekip", "Test")
+    full = store.snapshot()
+    latest = store.snapshot(latest_only=True)
+    assert latest["roads"] == full["roads"]
+    assert len(full["history"]) >= 4
+    assert [(e["road_id"], e["current"]) for e in latest["history"]] == [
+        ("Y02", "riskli"), ("Y01", "riskli")]

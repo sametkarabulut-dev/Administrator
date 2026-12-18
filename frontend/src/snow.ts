@@ -26,12 +26,14 @@ export type Analysis = {
 }
 
 export async function analyze(level: number): Promise<Analysis> {
+  if (import.meta.env.MODE === 'jury') return (await import('./offline')).analyze(level)
   const response = await fetch('/api/snow?level=' + level)
   if (!response.ok) throw new Error('Senaryo hesaplanamadı.')
   return response.json()
 }
 
 export async function record(id: string, form: FormData) {
+  if (import.meta.env.MODE === 'jury') return (await import('./offline')).record(id, form)
   const response = await fetch('/api/roads/' + id, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
