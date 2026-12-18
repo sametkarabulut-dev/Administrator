@@ -27,6 +27,12 @@
 .site-links a { color: var(--accent); text-decoration: none; font-size: 12px }
 .site-links a:hover { text-decoration: underline }
 .city-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden }
+.lake-sign {
+  position: absolute; transform: translate(-50%, -50%); user-select: none;
+  font-family: 'Plus Jakarta Sans Variable', sans-serif; font-weight: 800;
+  letter-spacing: .14em; line-height: 1; color: #f0fcff;
+  text-shadow: 0 .07em 0 #12677e, 0 .14em .35em #063c56aa;
+}
 .city-labels button { position: absolute; left: 0; top: 0; max-width: 184px; padding: 6px 9px; font-size: 12px; color: #fff; background: #151e25ed; border: 1px solid #ffffff70; box-shadow: 0 2px 9px #0006; pointer-events: auto; margin-top: -34px }
 .city-labels button[hidden] { display: none }
 .city-labels button::after { position: absolute; content: ''; width: 2px; height: 34px; top: 100%; left: 50%; background: linear-gradient(white, #ffffff38) }
