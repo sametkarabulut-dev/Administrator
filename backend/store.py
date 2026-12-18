@@ -24,8 +24,12 @@ def seed(db):
 
 def seed_v1(db):
     places = json.loads((DATA / "yerlesimler.json").read_text(encoding="utf-8-sig"))
-    settlements = places["merkezler"] + places["koyler"]
     roads = json.loads((DATA / "yollar.json").read_text(encoding="utf-8-sig"))
+    insert_records(db, places, roads)
+
+
+def insert_records(db, places, roads):
+    settlements = places["merkezler"] + places["koyler"]
     db.execute("""CREATE TABLE settlements (
         id TEXT PRIMARY KEY, ad TEXT, ilce TEXT, rakim_m INTEGER,
         lat REAL, lon REAL, hastane INTEGER, nufus INTEGER)""")

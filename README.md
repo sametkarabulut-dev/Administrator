@@ -86,6 +86,16 @@ S1 uygulanmış ve başka değişiklik yapılmamışsa Y17 kapanınca 840 kişi 
 
 23 düğüm için en yakın düğüm doğrusal taramayla seçilir. V düğüm ve E yol için bir tarama O(V² + E), rota dizilerini kopyalama en kötü O(E × V) ek zaman alır. Başlangıç ve her yol için toplam E + 1 tarama yapılır. Bağımsız Bellman-Ford kontrolü için `node --test frontend/tests/impact.test.mjs` çalıştırın.
 
+## S5 · Kirli veri
+
+[Deneme aktarımı](backend/s5.py) iki JSON dosyasını birlikte doğrular. Her sorun için kayıt kimliğini ve gerekçeyi yazar. Hatalı paketi reddeder. Temiz paketi uygulamanın SQLite içe aktarma koduyla bellekte sınar. Canlı veritabanı değişmez.
+
+```powershell
+uv run --project backend --locked python -m backend.s5 "$HOME/Desktop/S5_yerlesimler_v2.json" "$HOME/Desktop/S5_yollar_v2.json"
+```
+
+Verilen v2 dosyalarında 12 yeni sorun ve özgün veride de bulunan bir tutarsızlık saptandı. Y11’in en yüksek rakımı 1950 m, K04 ucunun rakımı 2050 m. Yarışmanın özgün verileri korunur.
+
 ## S4 · Valilik kararı
 
 [Bozdağ 05.00 örneğini açın](http://127.0.0.1:8010/#modul2/s4) ve saati 06.00 yaparak gece puanının kalkmasını izleyin.
