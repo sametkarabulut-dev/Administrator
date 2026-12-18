@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { Crosshair, Minus, Plus } from 'lucide-react'
 import { Map, Marker, setWorkerUrl } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
@@ -30,6 +30,9 @@ export function RoadMap({ network, closed, missing, affected, routeIds, risky, s
   const [map, setMap] = useState<Map>()
   const [warning, setWarning] = useState('')
   const [terrain, setTerrain] = useState(false)
+  // Saat veya seçim değiştiğinde kamerayı sıfırlamadan güncel tıklama işlemini kullan.
+  const interactive = Boolean(onRoad)
+  const pickRoad = useEffectEvent((id: string) => onRoad?.(id))
 
   function toggleTerrain() {
     if (!map) return
@@ -83,11 +86,11 @@ export function RoadMap({ network, closed, missing, affected, routeIds, risky, s
           view.addLayer({ id: 'route-' + road.id, type: 'line', source: road.id,
             paint: { 'line-color': '#41caff', 'line-width': 12, 'line-opacity': 0 } })
         }
-        if (onRoad) {
+        if (interactive) {
           const hit = 'click-' + road.id
           view.addLayer({ id: hit, type: 'line', source: road.id,
             paint: { 'line-width': 14, 'line-opacity': 0 } })
-          view.on('click', hit, () => onRoad(road.id))
+          view.on('click', hit, () => pickRoad(road.id))
           view.on('mouseenter', hit, () => { view.getCanvas().style.cursor = 'pointer' })
           view.on('mouseleave', hit, () => { view.getCanvas().style.cursor = '' })
         }
@@ -99,7 +102,7 @@ export function RoadMap({ network, closed, missing, affected, routeIds, risky, s
       setMap(view)
     })
     return () => { view.remove() }
-  }, [network, onRoad])
+  }, [network, interactive])
 
   useEffect(() => {
     if (!map) return
