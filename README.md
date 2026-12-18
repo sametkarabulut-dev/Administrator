@@ -1,17 +1,46 @@
 # Kış Kalkanı · Bitlis
 
-Bitlis’te yol kapanmalarının köylerin hastaneye erişimini nasıl etkilediğini inceleyen CodeNight projesi. Açılış ekranı [3D Bitlis](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/). Üst menüden [Modül 1](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/#modul1) ve [Modül 2](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/#modul2) ekranlarına geçebilirsiniz.
+Bir köyden en yakın hastaneye hangi araçla, hangi saatte ve hangi yollardan ulaşılabilir? Kış Kalkanı, 15 Ocak 2027 yarışma senaryosundaki **23 yerleşim, 30 çift yönlü yol ve 168 hava kaydını** kullanır. Gerçek coğrafya katmanları görsel bağlam sağlar. Sistem canlı yol veya ambulans sevk bilgisi sunmaz.
+
+[3D Bitlis](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/) · [Yollar](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/#modul1) · [Risk ve rota](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/#modul2) · [Karar ajanı](https://kis-kalkani-bitlis.xfuturepos-5501.chatgpt.site/#modul3) · [İsterler tablosu](#isterler-ve-doğrulama-tablosu)
+
+## İlk çalıştırma
+
+Proje kökünde `docker compose up` çalıştırın. İlk kurulumda harici model anahtarı gerekmez. [Uygulamayı açın](http://127.0.0.1:8010/#modul3). Başlangıç verisinde aşağıdaki üç örnek farklı kararları gösterir.
+
+| Ajan sorusu | Beklenen sonuç | Neyi sınar? |
+| --- | --- | --- |
+| Taşlıyamaç’tan saat 10.00’da ambulans hangi hastaneye gider? | Mutki · Y18 → Y17 · 17 birim | İki yolun doğru sırada kullanılması |
+| Süphanaltı’ndan gece yarısı binek araçla hastaneye ulaşabilir miyim? | ULAŞILAMAZ · maliyet `null` | Standart araç riskli yoldan geçemez |
+| Gece yarısı Süphanaltı için ambulans maliyeti 20 mi? | Adilcevaz · Y27 · 22,5 birim | 4×4 risk cezası ve yanıltıcı maliyetin reddi |
+
+**İki çalıştırma biçimi var.** Compose sürümünde FastAPI ve Node.js servisleri çalışır, değişiklikler SQLite'a yazılır. Yukarıdaki canlı bağlantılar statik demoyu açar. Demo tarayıcıdaki yerel çözümleyiciyi ve çekirdekten üretilen saatlik risk verilerini kullanır. Manuel değişiklikler o tarayıcıya özeldir. Servis kimliği, loglar ve hava kesintisi Compose sürümünde incelenebilir.
+
+```mermaid
+flowchart LR
+  UI[Arayüz] -->|REST| Core[FastAPI çekirdek]
+  Core -->|/sor| Agent[Node.js ajan]
+  Agent -->|/internal/plan + servis anahtarı| Core
+  Core --> DB[(SQLite)]
+  Core --> Weather[Hava kaynağı ve son geçerli kopya]
+  Agent -. isteğe bağlı .-> Model[DeepSeek]
+```
+
+Ajan çıkış yeri, saat ve aracı belirler. Çekirdek, aynı işlemde okunan yol kayıtlarıyla riskleri hesaplar ve geçilebilir yolları seçer. Dijkstra ilk kesinleşen hastanede durur. Aracın geçemediği bir yol gerekçede görünebilir. Bu yollar `engeller` alanındadır ve `rota` dizisine girmez.
 
 [Mimari atlası](Mimari/mimari-atlasi.html) SQLite tablolarını, backend ve frontend dosyalarını, Modül 2 risk kurallarını ve rota örneklerini gösterir. Dosyayı indirip tarayıcıda açın. 18 Aralık 2026 tarihli bu çevrimdışı kopya, `8579130` sürümünü ve örnek kayıtları içerir. Canlı veritabanına bağlanmaz.
 
+Aşağıdaki ekran bağlantıları Docker içindir. Yerel geliştirme sunucusunda aynı yollar 8000 portunda açılır.
+
 | Ekran | Veri ve kullanım |
 | --- | --- |
-| [Modül 2](http://127.0.0.1:8000/#modul2) | Saatlik risk hesabı ve en yakın hastane rotası |
-| [Modül 1](http://127.0.0.1:8000/#modul1) | Jürinin sağladığı JSON dosyaları, SQLite kayıtları, durum geçmişi ve geçici kar senaryosu |
-| [3D Bitlis](http://127.0.0.1:8000/#sehir) | Yedi ilçede arazi, yollar, binalar, hastaneler ve ormanlar |
-| [Kar arşivi → Yol görüntüsü](http://127.0.0.1:8000/#uydu) | İki Sentinel-2B çekiminde aynı konum ve yol çevresindeki kar |
-| [Kar arşivi → Aylara göre](http://127.0.0.1:8000/#aylar) | 2023–2025 kar örtüsü, kar yağışlı gün tahmini ve ayrı saha haberleri |
-| [İlçe ağı](http://127.0.0.1:8000/#ilce) | Yedi örnek güzergâhta kapanma denemesi |
+| [Modül 3](http://127.0.0.1:8010/#modul3) | Türkçe soru, rota gerekçesi ve JSON yanıtı |
+| [Modül 2](http://127.0.0.1:8010/#modul2) | Saatlik risk hesabı ve en yakın hastane rotası |
+| [Modül 1](http://127.0.0.1:8010/#modul1) | Jürinin sağladığı JSON dosyaları, SQLite kayıtları, durum geçmişi ve geçici kar senaryosu |
+| [3D Bitlis](http://127.0.0.1:8010/#sehir) | Yedi ilçede arazi, yollar, binalar, hastaneler ve ormanlar |
+| [Kar arşivi → Yol görüntüsü](http://127.0.0.1:8010/#uydu) | İki Sentinel-2B çekiminde aynı konum ve yol çevresindeki kar |
+| [Kar arşivi → Aylara göre](http://127.0.0.1:8010/#aylar) | 2023–2025 kar örtüsü, kar yağışlı gün tahmini ve ayrı saha haberleri |
+| [İlçe ağı](http://127.0.0.1:8010/#ilce) | Yedi örnek güzergâhta kapanma denemesi |
 
 **Uydu gözlemi yolun trafiğe kapandığını kanıtlamaz.** Gerçek coğrafya katmanları Modül 1 kayıtlarını değiştirmez.
 
@@ -200,6 +229,32 @@ Bitlis–Tatvan kapanınca Hizan üzerinden bağlantı sürer. Tatvan–Hizan da
 [Bitlis ve ilçe merkezlerinin koordinatları](https://www.haritamap.com/sehir/bitlis) ile [OSRM](https://project-osrm.org/) üzerinden alınan yedi basitleştirilmiş güzergâh [yerel dosyada](shared/data/real/bitlis.json) saklanır. Yol verisi © [OpenStreetMap katkıcıları](https://www.openstreetmap.org/copyright). [Esri World Imagery](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer) uydu altlığı internet gerektirir. Görüntü tarihi bilinmiyor.
 
 Bu gösterimde her bağlantı bağımsızdır. Ortak güzergâh kesimleri ve tüm il yolları modellenmez. Denemeler canlı kapanma bilgisi veya güvenli geçiş garantisi sağlamaz.
+
+## Doğrulama ve statik yayın
+
+[GitHub Actions](.github/workflows/tests.yml) her push ve pull request için aşağıdaki kontrolleri çalıştırır. Yerelde Node.js 24, Python 3.13, uv ve Docker Compose ile proje kökünde tekrarlanabilir.
+
+```sh
+npm ci --prefix frontend
+uv run --project backend --locked python -m pytest backend/tests -q
+node --test frontend/tests/*.test.mjs
+npm run build --prefix frontend
+uv run --project backend --locked python -m tools.build_demo
+uv run --project backend --locked python -m tools.check_demo
+docker compose up -d --build --wait
+python tools/check_agent.py --all
+python tools/check_questions.py
+```
+
+| Kanıt | Kontrol edilen özellik |
+| --- | --- |
+| [Bağımsız ağ testi](backend/tests/test_network_oracle.py) | 24 saat × 23 başlangıç × 2 araç × 4 kural birleşimi. Ham veriden ayrı hesaplanan puanlar ve Floyd–Warshall ile bulunan en düşük maliyetler Dijkstra ile karşılaştırılır. Her yolun bağlantısı ve araç izni denetlenir. Eşit maliyetli hedefler geçerlidir. |
+| [SQLite testleri](backend/tests/test_roads.py) | İlk aktarım, tekrar açma, eşzamanlı işlemler ve hatalı toplu güncellemenin geri alınması. Okuyucu son tamamlanan işlemi görür. Rota hesabına her yol için yalnız son değişiklik taşınır. |
+| [Servis testleri](backend/tests/test_agent.py) | Yanlış anahtar, hava kesintisi, diskten geri yükleme, kaynağın düzelmesi ve bozuk hata yanıtı. Geçerli hava hiç yoksa 503 döner. |
+| [Statik demo kontrolü](tools/check_demo.py) | 4.416 rotanın hedefi, maliyeti, sıralı yol listesi ve erişim durumu tarayıcı hesabıyla karşılaştırılır. Bir yolu elle kapatma ve aynı kaydı tekrarlama ayrıca sınanır. |
+| [Servisler arası kontrol](tools/check_agent.py) ve [50 soru](tools/ajan-50.md) | Çalışan iki serviste 1.104 standart sorgu ve 50 doğal dil sorusu. Bu testler varsayılan olarak harici model kullanmaz. |
+
+[Statik derleme](tools/build_demo.py) geçici, boş bir SQLite deposu kullanır. `frontend/dist-jury/` klasörünü site kökünden sunun. [Tarayıcı kodu](frontend/src/offline.ts) önceden hesaplanan puanları yol kimliğiyle eşler ve değişen manuel duruma göre rotayı yeniden hesaplar. Normal API derlemesi `frontend/dist/` altında kalır.
 
 ## İsterler ve doğrulama tablosu
 

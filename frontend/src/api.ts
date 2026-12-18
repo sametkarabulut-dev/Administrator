@@ -13,12 +13,14 @@ export type Network = {
 }
 
 export async function loadNetwork(): Promise<Network> {
+  if (import.meta.env.MODE === 'jury') return (await import('./offline')).loadNetwork()
   const response = await fetch('/api/network')
   if (!response.ok) throw new Error('Ağ yüklenemedi')
   return response.json()
 }
 
 export async function simulate(closed: string[]): Promise<string[]> {
+  if (import.meta.env.MODE === 'jury') return (await import('./offline')).simulate(closed)
   const response = await fetch('/api/simulate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
